@@ -1,37 +1,22 @@
-# ZERO-IMAGE Roadmap (v2 — engine rebuild)
+# ZERO-IMAGE Roadmap — final state (v0.2.0)
 
-## Phase 0 — Research & hardware audit (done)
-- [x] Hardware audit (CPU SSE4.2 only, 2c/4t, 8 GB RAM ~1 GB free, no CUDA, 7.6 GB disk)
-- [x] Clone & study upstream reference (commit ccabd0b8, no licence → clean-room)
-- [x] Audit v1 engine → rejected (vector illustrations, no learned representation)
-- [x] Candidate architecture comparison (5 candidates), 8 critical questions answered
-- [x] ADR-005: Gaussian-Latent Diffusion selected; pixel DiT-64 as fallback
+## Done
+- [x] Hardware audit; upstream study (commit ccabd0b8, no licence → clean-room)
+- [x] v1 procedural engine retired from the generation path
+- [x] Candidate architectures compared (5), 8 critical questions answered, ADR-005
+- [x] Clean-room differentiable Gaussian rasteriser (bucketed patch scatter, crops, gradients verified)
+- [x] GaussianModel, SparseAdam, L1/SSIM/gradient losses, coarse-to-fine schedule, densification
+- [x] Mode A reconstruction validated (PSNR 18.29 / SSIM 0.566 at 256², 160 steps)
+- [x] Dataset ingestion + provenance manifest (COCO val2017 subset, 5 000 images, 25 014 captions)
+- [x] Tokenizer (word + trigram hash OOV), text encoder, Gaussian-splat autoencoder, latent DiT, DDPM/DDIM
+- [x] AE trained 800 steps (val PSNR 18.67 / SSIM 0.563); diffusion trained 450 steps (MSE 1.31→0.095)
+- [x] Text-to-image pipeline: sample → decode → rasterise → splat refinement
+- [x] edit (photometric), upscale (splat SR), refine, reconstruct
+- [x] Job manager, asset store, API, MCP server (9 tools) — live stdio test passed
+- [x] 25 tests pass; benchmarks + honest evaluation; examples; release files; CI; Docker
 
-## Phase 1 — Differentiable Gaussian engine (in progress)
-- [x] Clean-room bucketed Gaussian rasteriser (PyTorch) — measured
-- [ ] GaussianModel (params, random init, image init, clamps, checkpoints)
-- [ ] Sparse Adam (per-blob step counts, per-param lr, decay)
-- [ ] Losses (L1, SSIM, MS-SSIM, gradient/edge)
-- [ ] Multi-scale + random-crop schedule, error-driven densification
-- [ ] Mode A: reference-guided reconstruction validated on a public-domain photo
-
-## Phase 2 — Learned representation
-- [ ] Dataset ingestion + provenance manifest (licensed image-text corpus)
-- [ ] Tokeniser + from-scratch text encoder
-- [ ] Gaussian-splat autoencoder (patch transformer encoder + splat decoder) trained through rasteriser
-- [ ] Measure reconstruction quality; fallback decision (pixel DiT-64) if insufficient
-
-## Phase 3 — Text-conditioned latent diffusion
-- [ ] Latent DiT denoiser (64 tokens, adaLN/cross-attn)
-- [ ] DDPM training from random init, checkpoints/resume/validation
-- [ ] DDIM sampler
-
-## Phase 4 — Text-to-image pipeline
-- [ ] Sampling → decode → rasterise → splat refinement (no reference image)
-- [ ] edit_image (img2img + mask), upscale_image (splat SR), refine
-- [ ] Required 10 test prompts + comparison sheet + honest evaluation
-
-## Phase 5 — Product & MCP
-- [ ] Job manager, asset store, API, CLI
-- [ ] MCP server wired to the rebuilt engine (interface preserved)
-- [ ] Tests, benchmarks, docs, GitHub release files
+## Remaining / next (requires GPU-scale compute)
+- [ ] Train the latent diffusion model to convergence (10⁴–10⁵ steps, larger model/data) → prompt adherence
+- [ ] Larger autoencoder / latent grid (16×16, wider decoder) for finer reconstructions
+- [ ] Image-conditioned generative editing (img2img) and semantic object edits
+- [ ] Larger licensed dataset (CC12M / CC3M with licence filtering) and licence review of weights

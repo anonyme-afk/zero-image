@@ -1,12 +1,14 @@
-# TASKS
+# TASKS — current state
 
-## Current working set
-- Phase 1: GaussianModel, SparseAdam, losses, schedules, densification, Mode A reconstruction.
+## Completed
+Engine rebuild, training infrastructure, small-scale training runs, MCP integration, tests, docs,
+benchmark report, release files. See ROADMAP.md and EXPERIMENT_LOG.md.
 
-## Decisions locked
-- Engine: Gaussian-Latent Diffusion (ADR-005). No vector/SVG generation in the primary path.
-- Upstream reference: commit ccabd0b863f5bec6edac05ef5138ea285cc0c90f, no licence → clean-room.
+## Open (blocked by compute)
+- Diffusion model is undertrained (450 steps): outputs are coarse abstract raster textures that do
+  not follow prompt semantics. Next step: resume `scripts/train_diffusion.py --resume` with more
+  steps on a GPU (`device="cuda"`), larger batch, and a bigger dataset.
+- Semantic image editing requires an image-conditioned model (not implemented).
 
-## Blockers / constraints
-- CPU-only: Pentium N6000 (SSE4.2, no AVX), 2 cores / 4 threads, ~16–22 GFLOPS matmul,
-  ~1 GB free RAM, no CUDA. Conv2d unusable; bf16 emulated. Matmul-only tiny models only.
+## Known constraints
+CPU-only Pentium N6000 (SSE4.2, 2c/4t), ~1 GB free RAM, no CUDA; Conv2d unusable → matmul-only models.
