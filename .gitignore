@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.venv/
+_preview/
+outputs/
+datasets/coco/val2017/
+datasets/coco/*.zip
+datasets/coco/annotations/
+datasets/coco/*.npy
+experiments/*/*.pt
+experiments/*/*.png
+research/upstream/
+research/testdata/*.jpg
+*.log

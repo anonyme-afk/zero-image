@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use ZERO-IMAGE in your work, please cite it as below."
+title: "ZERO-IMAGE: Gaussian-Latent Diffusion text-to-image engine"
+authors:
+  - name: "ZERO-IMAGE contributors"
+version: 0.2.0
+license: MIT
+repository-code: "https://github.com/your-org/ZERO-IMAGE"
+abstract: "An independent from-scratch text-to-image engine: Gaussian-splat autoencoder trained through a differentiable Gaussian rasteriser, from-scratch text encoder and latent diffusion transformer, and splat-based refinement, exposed through an MCP server."

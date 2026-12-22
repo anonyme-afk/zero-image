@@ -1,0 +1,9 @@
+{
+  "steps": 450,
+  "final_checkpoint": "experiments\\ae\\diffusion.pt",
+  "last_val": {
+    "step": 450,
+    "val_mse_loss": 0.09493
+  },
+  "elapsed": 412.4
+}

@@ -1,0 +1,45 @@
+{"step": 1, "mode": "patch", "loss": 0.2569, "l1": 0.2569, "elapsed": 0.4}
+{"step": 1, "mode": "patch", "loss": 0.2569, "l1": 0.2569, "elapsed": 0.1}
+{"step": 25, "mode": "patch", "loss": 0.2195, "l1": 0.1561, "elapsed": 7.8, "ssim": 0.6827}
+{"step": 50, "mode": "patch", "loss": 0.1784, "l1": 0.1203, "elapsed": 16.1, "ssim": 0.7093}
+{"step": 75, "mode": "patch", "loss": 0.1816, "l1": 0.1228, "elapsed": 25.6, "ssim": 0.7057}
+{"step": 100, "mode": "patch", "loss": 0.1843, "l1": 0.1203, "elapsed": 34.4, "ssim": 0.68}
+{"step": 125, "mode": "patch", "loss": 0.1366, "l1": 0.0938, "elapsed": 50.7, "ssim": 0.7864}
+{"step": 150, "mode": "patch", "loss": 0.1685, "l1": 0.1129, "elapsed": 69.5, "ssim": 0.7218}
+{"step": 175, "mode": "patch", "loss": 0.136, "l1": 0.0949, "elapsed": 108.3, "ssim": 0.7941}
+{"step": 200, "mode": "patch", "loss": 0.1751, "l1": 0.1176, "elapsed": 143.5, "ssim": 0.7126}
+{"step": 200, "val_psnr": 16.21, "val_ssim": 0.4268}
+{"step": 225, "mode": "patch", "loss": 0.1653, "l1": 0.1135, "elapsed": 190.1, "ssim": 0.7408}
+{"step": 250, "mode": "patch", "loss": 0.1508, "l1": 0.1052, "elapsed": 210.1, "ssim": 0.772}
+{"step": 275, "mode": "patch", "loss": 0.1421, "l1": 0.0916, "elapsed": 229.2, "ssim": 0.7477}
+{"step": 300, "mode": "patch", "loss": 0.1666, "l1": 0.1096, "elapsed": 249.0, "ssim": 0.715}
+{"step": 325, "mode": "patch", "loss": 0.1796, "l1": 0.1185, "elapsed": 268.8, "ssim": 0.6949}
+{"step": 350, "mode": "patch", "loss": 0.1607, "l1": 0.1071, "elapsed": 298.3, "ssim": 0.7316}
+{"step": 375, "mode": "patch", "loss": 0.166, "l1": 0.1005, "elapsed": 344.1, "ssim": 0.6726}
+{"step": 400, "mode": "patch", "loss": 0.1442, "l1": 0.1005, "elapsed": 377.5, "ssim": 0.7816}
+{"step": 400, "val_psnr": 16.17, "val_ssim": 0.4299}
+{"step": 425, "mode": "patch", "loss": 0.1484, "l1": 0.1023, "elapsed": 424.5, "ssim": 0.7691}
+{"step": 450, "mode": "patch", "loss": 0.1773, "l1": 0.1109, "elapsed": 461.4, "ssim": 0.6682}
+{"step": 475, "mode": "patch", "loss": 0.1321, "l1": 0.0941, "elapsed": 493.5, "ssim": 0.8098}
+{"step": 500, "mode": "patch", "loss": 0.1506, "l1": 0.1018, "elapsed": 523.8, "ssim": 0.7559}
+{"step": 525, "mode": "patch", "loss": 0.1412, "l1": 0.0922, "elapsed": 554.8, "ssim": 0.7552}
+{"step": 425, "mode": "patch", "loss": 0.1475, "l1": 0.1011, "elapsed": 30.1, "ssim": 0.768}
+{"step": 450, "mode": "patch", "loss": 0.1773, "l1": 0.1114, "elapsed": 55.1, "ssim": 0.6704}
+{"step": 475, "mode": "patch", "loss": 0.1306, "l1": 0.0933, "elapsed": 78.4, "ssim": 0.8135}
+{"step": 500, "mode": "patch", "loss": 0.1502, "l1": 0.1018, "elapsed": 102.9, "ssim": 0.7582}
+{"step": 525, "mode": "patch", "loss": 0.1407, "l1": 0.0918, "elapsed": 124.8, "ssim": 0.7555}
+{"step": 550, "mode": "patch", "loss": 0.1575, "l1": 0.1073, "elapsed": 146.6, "ssim": 0.7488}
+{"step": 575, "mode": "patch", "loss": 0.1631, "l1": 0.1097, "elapsed": 169.7, "ssim": 0.733}
+{"step": 600, "mode": "patch", "loss": 0.14, "l1": 0.0957, "elapsed": 196.0, "ssim": 0.7783}
+{"step": 600, "val_psnr": 16.15, "val_ssim": 0.4306}
+{"step": 625, "mode": "patch", "loss": 0.1377, "l1": 0.0955, "elapsed": 225.2, "ssim": 0.7887}
+{"step": 650, "mode": "patch", "loss": 0.1439, "l1": 0.0935, "elapsed": 250.6, "ssim": 0.7479}
+{"step": 675, "mode": "patch", "loss": 0.1563, "l1": 0.1056, "elapsed": 276.5, "ssim": 0.7463}
+{"step": 700, "mode": "patch", "loss": 0.1471, "l1": 0.1007, "elapsed": 300.0, "ssim": 0.7682}
+{"step": 725, "mode": "full", "loss": 0.156, "l1": 0.0815, "elapsed": 373.4, "ssim": 0.5463}
+{"step": 750, "mode": "full", "loss": 0.1613, "l1": 0.0815, "elapsed": 444.1, "ssim": 0.5198}
+{"step": 775, "mode": "full", "loss": 0.156, "l1": 0.083, "elapsed": 506.2, "ssim": 0.5518}
+{"step": 800, "mode": "full", "loss": 0.1469, "l1": 0.0763, "elapsed": 557.3, "ssim": 0.5707}
+{"step": 800, "val_psnr": 18.67, "val_ssim": 0.563}
+{"step": 825, "mode": "full", "loss": 0.1498, "l1": 0.0811, "elapsed": 603.2, "ssim": 0.5752}
+{"step": 850, "mode": "full", "loss": 0.1567, "l1": 0.0804, "elapsed": 640.1, "ssim": 0.5384}

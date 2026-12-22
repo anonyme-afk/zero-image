@@ -1,0 +1,20 @@
+{"step": 1, "loss": 1.31196, "elapsed": 0.5}
+{"step": 25, "loss": 0.51195, "elapsed": 15.0}
+{"step": 50, "loss": 0.40172, "elapsed": 32.0}
+{"step": 75, "loss": 0.25612, "elapsed": 52.9}
+{"step": 100, "loss": 0.19134, "elapsed": 73.2}
+{"step": 125, "loss": 0.20466, "elapsed": 93.2}
+{"step": 150, "loss": 0.19055, "elapsed": 113.8}
+{"step": 175, "loss": 0.14775, "elapsed": 128.6}
+{"step": 200, "loss": 0.16056, "elapsed": 142.0}
+{"step": 225, "loss": 0.19566, "elapsed": 158.3}
+{"step": 250, "loss": 0.13537, "elapsed": 178.9}
+{"step": 275, "loss": 0.15298, "elapsed": 198.9}
+{"step": 300, "loss": 0.14038, "elapsed": 221.8}
+{"step": 325, "loss": 0.12787, "elapsed": 255.8}
+{"step": 350, "loss": 0.14174, "elapsed": 289.0}
+{"step": 375, "loss": 0.0946, "elapsed": 322.6}
+{"step": 400, "loss": 0.18118, "elapsed": 351.2}
+{"step": 425, "loss": 0.24374, "elapsed": 378.1}
+{"step": 450, "loss": 0.09493, "elapsed": 402.9}
+{"step": 450, "val_mse_loss": 0.09493}

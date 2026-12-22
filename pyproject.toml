@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zero-image"
+version = "0.2.0"
+description = "ZERO-IMAGE: an independent from-scratch text-to-image engine (Gaussian-Latent Diffusion, differentiable Gaussian rasteriser, splat refinement) with an MCP server."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "ZERO-IMAGE contributors" }]
+keywords = ["text-to-image", "gaussian splatting", "differentiable rendering", "diffusion", "mcp"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Scientific/Engineering :: Image Processing",
+]
+dependencies = [
+  "torch>=2.3",
+  "numpy>=1.26",
+  "pillow>=10",
+  "opencv-python>=4.8",
+]
+
+[project.optional-dependencies]
+mcp = ["mcp>=2.0,<3"]
+dev = ["pytest>=8", "psutil>=5.9"]
+
+[project.scripts]
+zero-image-mcp = "zero_image.mcp_server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["slow: long-running tests (real training/generation)"]

@@ -1,0 +1,11 @@
+{
+  "name": "COCO 2017 val subset (64x64)",
+  "source_url": "http://images.cocodataset.org/zips/val2017.zip + annotations_trainval2017.zip",
+  "split": "val2017",
+  "license": "Captions: CC BY 4.0. Images: Flickr photos under the CC licences recorded per image by COCO.",
+  "notes": "Preprocessed to 64x64 RGB for small-scale from-scratch training. Not redistributed in the repo.",
+  "n_images": 5000,
+  "n_captions": 25014,
+  "image_size": 64,
+  "sha256_arrays": "c69ccb01c13fc6c5dd9cc93218bf2d6e89f741265a72ca4005c4fb7f859e7306"
+}

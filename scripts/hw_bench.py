@@ -1,0 +1,26 @@
+import torch, time, torch.nn.functional as F, sys
+torch.set_num_threads(4)
+def bench(fn, n=3, warm=1):
+    for _ in range(warm): fn()
+    t=time.perf_counter()
+    for _ in range(n): fn()
+    return (time.perf_counter()-t)/n*1000
+print("== matmul fp32 ==", flush=True)
+for n in (256,512,1024):
+    a=torch.randn(n,n); b=torch.randn(n,n)
+    ms=bench(lambda: a@b, 3 if n<=512 else 1)
+    print(f" {n}^3: {ms:.1f} ms ({2*n**3/(ms/1000)/1e9:.1f} GFLOPS)", flush=True)
+print("== bf16 ==", flush=True)
+a=torch.randn(512,512).bfloat16(); b=torch.randn(512,512).bfloat16()
+ms=bench(lambda: a@b,3); print(f" 512^3 bf16: {ms:.1f} ms ({2*512**3/(ms/1000)/1e9:.1f} GFLOPS)", flush=True)
+print("== batched matmul (8,64,128)x(8,128,64) ==", flush=True)
+a=torch.randn(8,64,128); b=torch.randn(8,128,64); print(" ms:", round(bench(lambda: a@b,10),3), flush=True)
+print("== SDPA b8 heads4 seq64 d32 ==", flush=True)
+q=torch.randn(8,4,64,32); print(" fwd ms:", round(bench(lambda: F.scaled_dot_product_attention(q,q,q),10),3), flush=True)
+q=torch.randn(8,4,256,32); print(" seq256 fwd ms:", round(bench(lambda: F.scaled_dot_product_attention(q,q,q),5),3), flush=True)
+print("== conv 32->32 3x3 64x64 ==", flush=True)
+x=torch.randn(8,32,64,64); c=torch.nn.Conv2d(32,32,3,padding=1)
+print(" default b8:", round(bench(lambda: c(x),1),1), "ms", flush=True)
+x1=torch.randn(1,32,64,64); print(" default b1:", round(bench(lambda: c(x1),2),1), "ms", flush=True)
+xu = F.unfold(x, 3, padding=1); w = c.weight.reshape(32,-1)
+print(" unfold+matmul b8:", round(bench(lambda: (w@xu).view(8,32,64,64),1),1), "ms", flush=True)
