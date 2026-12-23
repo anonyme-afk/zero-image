@@ -124,6 +124,19 @@ api.run_scene_program(open("examples/scene_programs/castle_on_hill.py").read(), 
 # → assets/examples/castle_on_hill_sunset.png
 ```
 
+Final generation tests (both driven through the real MCP server):
+
+```bash
+python scripts/run_generation_tests.py
+# test #1  apple            -> assets/examples/final_test_apple.png          (768x768, 2x SSAA)
+# test #2  readable text    -> assets/examples/final_test_quote_text.png     (1280x640, 2x SSAA)
+```
+
+* `examples/scene_programs/apple.py` — parametric apple mesh (profile tables + 5 lobes + dimples),
+  tapered curved stem, veined leaf, wooden table, studio lights.
+* `examples/scene_programs/quote_text.py` — "UNE IMAGE / VAUT MILLE MOTS" drawn with a hand-built
+  stick typeface: every stroke is an exact flat quad, emissive amber/paper materials, dark sky.
+
 End-to-end acceptance through the real MCP server (stdio client → tools → PNG):
 
 ```bash

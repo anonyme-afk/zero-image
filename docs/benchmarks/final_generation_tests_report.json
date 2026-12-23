@@ -1,0 +1,233 @@
+{
+ "tests": [
+  {
+   "name": "apple",
+   "program": "examples\\scene_programs\\apple.py",
+   "width": 768,
+   "height": 768,
+   "steps": [
+    {
+     "step": "run_scene_program",
+     "seconds": 9.7,
+     "scene_id": "scene_da77d722e4",
+     "render_id": "render_5da0b51193",
+     "objects": 5,
+     "diagnostics": {
+      "mean_luminance": 0.2518,
+      "std_luminance": 0.1679,
+      "edge_density": 0.0495,
+      "mean_saturation": 0.4355,
+      "clipped_highlights_fraction": 0.043,
+      "background_fraction": 0.3777,
+      "water_fraction": 0.0,
+      "objects": [
+       {
+        "id": "apple",
+        "visible_pixels": 179814,
+        "coverage": 0.3049,
+        "bbox": [
+         115,
+         268,
+         646,
+         667
+        ],
+        "mean_depth": 3.228,
+        "mean_luminance": 0.363
+       },
+       {
+        "id": "stem",
+        "visible_pixels": 2248,
+        "coverage": 0.0038,
+        "bbox": [
+         351,
+         169,
+         395,
+         267
+        ],
+        "mean_depth": 3.893,
+        "mean_luminance": 0.272
+       },
+       {
+        "id": "leaf",
+        "visible_pixels": 21439,
+        "coverage": 0.0363,
+        "bbox": [
+         155,
+         67,
+         359,
+         213
+        ],
+        "mean_depth": 3.934,
+        "mean_luminance": 0.662
+       },
+       {
+        "id": "leaf_rib",
+        "visible_pixels": 305,
+        "coverage": 0.0005,
+        "bbox": [
+         204,
+         114,
+         305,
+         164
+        ],
+        "mean_depth": 3.961,
+        "mean_luminance": 0.589
+       },
+       {
+        "id": "table",
+        "visible_pixels": 163229,
+        "coverage": 0.2767,
+        "bbox": [
+         0,
+         380,
+         767,
+         767
+        ],
+        "mean_depth": 4.829,
+        "mean_luminance": 0.259
+       }
+      ],
+      "warnings": [],
+      "render_seconds": 8.32,
+      "lights": 4,
+      "materials": 6,
+      "scene_stats": {
+       "objects": 5,
+       "triangles": 3502
+      },
+      "resolution": [
+       768,
+       768
+      ]
+     }
+    },
+    {
+     "step": "refine_render (supersample high)",
+     "seconds": 39.24,
+     "render_id": "refined_175af83e0b",
+     "refinement": {
+      "width": 768,
+      "height": 768,
+      "supersample_factor": 2,
+      "render_width": 1536,
+      "render_height": 1536,
+      "psnr_vs_original": 36.74,
+      "edge_original": 0.0248,
+      "edge_refined": 0.0124,
+      "render_seconds": 38.66
+     }
+    }
+   ],
+   "inspect": {
+    "exists": true,
+    "width": 768,
+    "height": 768,
+    "warnings": []
+   },
+   "export": {
+    "status": "exported",
+    "render_id": "refined_175af83e0b",
+    "format": "jpeg",
+    "path": "C:\\Users\\naneg\\Archives\\ZERO-IMAGE\\outputs\\final_tests\\engine_state\\renders\\refined_175af83e0b.jpg",
+    "width": 768,
+    "height": 768
+   },
+   "renders_in_session": 2
+  },
+  {
+   "name": "text",
+   "program": "examples\\scene_programs\\quote_text.py",
+   "width": 1280,
+   "height": 640,
+   "steps": [
+    {
+     "step": "run_scene_program",
+     "seconds": 7.51,
+     "scene_id": "scene_3f802c1489",
+     "render_id": "render_e89ce1baff",
+     "objects": 2,
+     "diagnostics": {
+      "mean_luminance": 0.0935,
+      "std_luminance": 0.1971,
+      "edge_density": 0.0453,
+      "mean_saturation": 0.0536,
+      "clipped_highlights_fraction": 0.0067,
+      "background_fraction": 0.9561,
+      "water_fraction": 0.0,
+      "objects": [
+       {
+        "id": "line1",
+        "visible_pixels": 14877,
+        "coverage": 0.0182,
+        "bbox": [
+         290,
+         186,
+         990,
+         296
+        ],
+        "mean_depth": 9.09,
+        "mean_luminance": 0.81
+       },
+       {
+        "id": "line2",
+        "visible_pixels": 21115,
+        "coverage": 0.0258,
+        "bbox": [
+         46,
+         339,
+         1233,
+         449
+        ],
+        "mean_depth": 9.1,
+        "mean_luminance": 0.95
+       }
+      ],
+      "warnings": [],
+      "render_seconds": 5.82,
+      "lights": 1,
+      "materials": 3,
+      "scene_stats": {
+       "objects": 2,
+       "triangles": 258
+      },
+      "resolution": [
+       1280,
+       640
+      ]
+     }
+    },
+    {
+     "step": "refine_render (supersample high)",
+     "seconds": 47.82,
+     "render_id": "refined_60018e00bc",
+     "refinement": {
+      "width": 1280,
+      "height": 640,
+      "supersample_factor": 2,
+      "render_width": 2560,
+      "render_height": 1280,
+      "psnr_vs_original": 33.14,
+      "edge_original": 0.0227,
+      "edge_refined": 0.017,
+      "render_seconds": 47.24
+     }
+    }
+   ],
+   "inspect": {
+    "exists": true,
+    "width": 1280,
+    "height": 640,
+    "warnings": []
+   },
+   "export": {
+    "status": "exported",
+    "render_id": "refined_60018e00bc",
+    "format": "jpeg",
+    "path": "C:\\Users\\naneg\\Archives\\ZERO-IMAGE\\outputs\\final_tests\\engine_state\\renders\\refined_60018e00bc.jpg",
+    "width": 1280,
+    "height": 640
+   },
+   "renders_in_session": 2
+  }
+ ]
+}

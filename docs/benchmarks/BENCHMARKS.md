@@ -219,3 +219,25 @@ MCP SDK: `initialize` -> `notifications/initialized` -> `tools/list` (19 tools) 
 `tools/call` `get_engine_status`, `build_scene`, `render_scene`. Result: content types
 `['text', 'image']`, `image/png` block (41 216 base64 chars for a 160x120 render), diagnostics
 mean luminance 0.5245. Also run as `tests/e2e/test_minimal_jsonrpc_client.py` (4 e2e tests pass).
+
+
+### 7.7 Final generation tests (v0.3.1) — apple and readable sentence, through MCP
+
+Script: `scripts/run_generation_tests.py` (official MCP SDK client over stdio); report:
+`docs/benchmarks/final_generation_tests_report.json`.
+
+| Test | Program | Base render | `refine_render(high)` 2× SSAA | PSNR vs original | Edge density |
+|---|---|---|---|---|---|
+| Apple | `examples/scene_programs/apple.py` (5 objects, 3 502 triangles) | 768×768 in 9.7 s | 1536×1536 → 768×768 in 39.2 s | 36.74 dB | 0.0248 → 0.0124 |
+| Sentence | `examples/scene_programs/quote_text.py` (2 objects, 258 triangles) | 1280×640 in 7.5 s | 2560×1280 → 1280×640 in 47.8 s | 33.14 dB | 0.0227 → 0.0170 |
+
+Apple diagnostics (base render): mean luminance 0.252, std 0.168, clipped 4.3 %, no warnings.
+Per-material mean sRGB: apple (213,64,23) red-orange with mottle, leaf (98,201,53) green,
+stem (114,60,31) brown, table (131,52,11), sky (52,26,13); apple luminance p5/50/95 = 0.12/0.34/0.68.
+Refined image: apple (241,84,33), leaf (81,174,40), clip 4.1 %.
+
+Sentence diagnostics: mean luminance 0.094, std 0.196, clipped 0.7 %, background 95.7 %, no warnings.
+Line 1 "UNE IMAGE" 9 631 px (rows 148–237), line 2 "VAUT MILLE MOTS" 13 039 px (rows 271–359).
+Readability was verified internally by block-mean ASCII of the rendered luminance (glyph by glyph),
+which also caught a mirrored-render bug before the final run. Images:
+`assets/examples/final_test_apple.png`, `assets/examples/final_test_quote_text.png`.

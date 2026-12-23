@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1 — Final generation tests (apple, readable sentence)
+- **Added** procedural texture `mottle` (fBm mottling + warm hue streaks) for organic surfaces.
+- **Changed** `refine_render` supersampling buffer cap 1536 → 3072 px (2× SSAA up to 1280×640 /
+  768×768 scenes).
+- **Added** scene programs `examples/scene_programs/apple.py` (parametric apple mesh, stem, leaf,
+  table, studio lighting) and `examples/scene_programs/quote_text.py` (hand-built stick typeface,
+  flat quads, "UNE IMAGE / VAUT MILLE MOTS").
+- **Added** `scripts/run_generation_tests.py` driving both tests through the MCP stdio server
+  (run_scene_program → inspect_render → refine_render(high) → export_image) and example images
+  `assets/examples/final_test_apple*.png`, `final_test_quote_text*.png`.
+
 ## 0.3.0 — Model-agnostic visual construction engine (primary path)
 - **Added** `zero_image.visual`: scene JSON DSL with validation/defaults/patch operations, 14
   parametric mesh generators (box, sphere, ellipsoid, cylinder, cone, torus, plane, disc,

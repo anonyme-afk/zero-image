@@ -120,3 +120,31 @@ Chronological record of engineering experiments. Numbers are measured on the dev
   Added as `tests/e2e/test_minimal_jsonrpc_client.py`. e2e: 4 passed in 53.5 s.
 - Acceptance artefacts copied to tracked paths: `assets/examples/fishing_boat_*.png`,
   `assets/examples/castle_on_hill_sunset.png`, `docs/benchmarks/fishing_boat_acceptance_report.json`.
+
+
+## 2026-12 — v0.3.1: final generation tests (apple, readable sentence) through MCP
+
+- Added generic procedural texture `mottle` (fBm brightness variation + warm hue streaks) to the
+  renderer and DSL reference; raised supersampling buffer cap in `refine_render` from 1536 to 3072 px.
+- Test #1 — apple (`examples/scene_programs/apple.py`): custom parametric apple mesh (30×56 grid,
+  profile tables with bottom/top dimples and 5-lobe modulation), tapered curved stem tube, custom
+  leaf mesh (14 segments) + midrib tube, wooden table plane, 4-light studio rig. Iterations:
+  first render had 46 % clipped pixels on the apple (key 3.2, points 11/3) → lowered to 2.15/6.5/1.6,
+  albedo (0.62,0.09,0.06), ambient 0.40, stronger mottle: apple mean sRGB (213,64,23), clip 15 %,
+  leaf (98,201,53), stem (114,60,31), table (131,52,11), sky dark (52,26,13); luminance p5/50/95
+  = 0.12/0.34/0.68. Final via MCP: run_scene_program(render, 768×768) 9.7 s, refine_render(high)
+  2× SSAA (1536×1536 → 768×768) 39.2 s, PSNR vs original 36.74 dB, edge density 0.0248→0.0124.
+  Refined image: apple region (241,84,33), leaf (81,174,40), table (151,68,17), clip 4.1 %.
+- Test #2 — readable sentence (`examples/scene_programs/quote_text.py`): "UNE IMAGE / VAUT MILLE
+  MOTS" drawn with a hand-built stick typeface (12 glyphs as polylines, each stroke = one flat quad
+  with square caps → 258 triangles, 2 mesh objects, emissive amber/paper materials on a dark sky).
+  Bug found by ASCII inspection: camera at −Z looks along +Z where screen-right is −X, so the whole
+  sentence rendered mirrored ("EGAMI ENU") → camera moved to z=+9.1 looking toward −Z; glyphs then
+  verified readable one by one via block-mean ASCII (UNE IMAGE / VAUT MILLE MOTS). Tuning: stroke
+  0.082→0.070, gap 0.225, bloom 0.42→0.22 (threshold 0.78), emission 1.25/1.15. Final via MCP:
+  render 1280×640 in 7.5 s, refine_render(high) 2× SSAA (2560×1280 → 1280×640) 47.8 s, PSNR 33.14 dB,
+  edge density 0.0227→0.0170; text rows 186–449, line1 9631 px, line2 13039 px, warnings 0.
+- New script `scripts/run_generation_tests.py` (MCP stdio: run_scene_program → inspect_render →
+  refine_render(high) → export_image) → outputs/final_tests/{apple,text}/ (01_render.png,
+  02_refined_aa.png, report.json) + summary. Tracked copies: assets/examples/final_test_apple*.png,
+  final_test_quote_text*.png, docs/benchmarks/final_generation_tests_report.json.

@@ -41,6 +41,14 @@
       DDPM/DDIM; diffusion 450 steps (MSE 1.31 → 0.095)
 - [x] `ZeroImageAPI`, jobs, assets, `scripts/train_*.py`, `scripts/generate.py` still working
 
+### v0.3.1 — final generation tests
+- [x] `mottle` procedural texture (organic mottling); supersampling buffer cap raised to 3072 px
+- [x] Apple scene program (parametric apple mesh, stem, veined leaf, table, studio lights) → final
+      image via MCP (`assets/examples/final_test_apple.png`, 768×768, 2× SSAA, PSNR 36.74)
+- [x] Readable sentence "UNE IMAGE / VAUT MILLE MOTS" via a hand-built stick typeface of flat
+      quads → final image via MCP (`assets/examples/final_test_quote_text.png`, 1280×640, 2× SSAA)
+- [x] `scripts/run_generation_tests.py` (MCP stdio) + report `docs/benchmarks/final_generation_tests_report.json`
+
 ## Next / known limits
 
 - Renderer: no path tracing or global illumination; shadows only from one directional light; point

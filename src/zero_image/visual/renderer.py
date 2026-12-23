@@ -107,6 +107,16 @@ def _texture_albedo(tex: str | None, base: np.ndarray, world: np.ndarray, uv: np
         green = np.array([0.10, 0.22, 0.07], np.float32)[None, :]
         dry = np.array([0.32, 0.28, 0.16], np.float32)[None, :]
         col = col * (0.75 + 0.25 * n[:, None]) + (green * (1 - n2[:, None]) + dry * n2[:, None]) * 0.25
+    elif tex == "mottle":
+        # organic mottling: brightness variation + warm streaks (fruit skin, foliage, marble, ...)
+        n = fbm2(x * 1.7 + 3.0, y * 1.7 + z * 1.3, 4, 3.7)
+        n2 = fbm2(x * 0.8 + 1.0, z * 0.8 + y * 0.6, 3, 8.3)
+        streaks = 0.5 + 0.5 * np.sin((x * 2.2 + z * 1.4) * 2.0 + n * 4.0)
+        k = 0.80 + 0.30 * n + 0.10 * (streaks - 0.5)
+        col = base[None, :] * k[:, None]
+        warm = np.stack([base[0] * 1.15 + 0.10, base[1] * 2.2 + 0.22, base[2] * 1.4 + 0.03], axis=-1).astype(np.float32)
+        m = smoothstep(0.42, 0.74, n2)[:, None]
+        col = col * (1.0 - 0.55 * m) + warm[None, :] * (0.55 * m)
     else:  # generic noise
         n = fbm2(x * 1.5, y * 1.5 + z, 3, 1.3)
         k = 0.78 + 0.3 * (n - 0.5)

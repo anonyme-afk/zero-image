@@ -54,7 +54,7 @@ def dsl_reference() -> dict[str, Any]:
                 "mesh": {"vertices": "[[x,y,z],...]", "faces": "[[i,j,k],...]", "uvs": "optional", "smooth": True},
             },
         },
-        "material_props": {"albedo": "[r,g,b] 0..1", "roughness": "0.02..1", "metallic": "0..1", "texture": "wood|planks|brick|stone|metal|rust|fabric|rope|terrain|noise|null",
+        "material_props": {"albedo": "[r,g,b] 0..1", "roughness": "0.02..1", "metallic": "0..1", "texture": "wood|planks|brick|stone|metal|rust|fabric|rope|terrain|mottle|noise|null",
                            "texture_scale": "1.0", "texture_tint": "[r,g,b]", "emission": "[r,g,b]", "emission_strength": "0..50",
                            "opacity": "0..1", "bump": "0..2", "ior": "1.5"},
         "light": {"type": "directional|point", "direction": "[x,y,z] (directional, from light to scene)", "position": "[x,y,z] (point)",
@@ -152,7 +152,7 @@ class SceneAPI:
             mem = None
         return {
             "engine": "ZERO-IMAGE visual construction engine (scene DSL + software 3D renderer)",
-            "version": "0.3.0",
+            "version": __import__("zero_image").__version__,
             "available": True,
             "capabilities": ["build_scene", "run_scene_program", "modify_scene", "add_geometry", "set_material",
                              "set_lighting", "set_camera", "render_scene", "inspect_render", "refine_render",
@@ -307,7 +307,7 @@ class SceneAPI:
         """Refine a stored render.
 
         mode="supersample" (default): re-renders the persistent scene at a higher resolution
-        (2x for quality="high", 3x for "ultra", capped at 1536 px) and downsamples with Lanczos —
+        (2x for quality="high", 3x for "ultra", supersampled buffer capped at 3072 px) and downsamples with Lanczos —
         real supersampled anti-aliasing of the 3D render.
         mode="splat": experimental differentiable Gaussian-splat optimisation (SparseAdam) of the image.
         """
@@ -334,7 +334,7 @@ class SceneAPI:
                 raise SceneError("supersample refine quality must be high (2x) or ultra (3x)")
             sc = self.store.get(rec["scene_id"])
             factor = 2 if q == "high" else 3
-            factor = max(1, min(factor, 1536 // max(W, H) or 1))
+            factor = max(1, min(factor, 3072 // max(W, H) or 1))
             rw, rh = W * factor, H * factor
             if rw < 64 or rh < 64:
                 factor = 1; rw, rh = W, H

@@ -15,6 +15,13 @@
 - Preserved experimental Gaussian-Latent Diffusion stack (rasteriser, autoencoder, diffusion,
   splat refinement, checkpoints, training scripts).
 
+### v0.3.1 final tests
+- [x] Apple image generated through MCP (scene program, 768×768, 2× SSAA) — readable as an apple by
+      geometry/label map/colour statistics; awaiting human visual check.
+- [x] Readable sentence "UNE IMAGE / VAUT MILLE MOTS" generated through MCP (1280×640, 2× SSAA);
+      glyphs verified individually via ASCII rendering of the rendered luminance.
+- [x] `scripts/run_generation_tests.py`, `examples/scene_programs/apple.py`, `quote_text.py`.
+
 ## Open / possible next steps
 - Renderer: vectorise the water-grid and shadow-map rasterisation; add point-light shadows,
   refraction, area lights, more procedural textures.
