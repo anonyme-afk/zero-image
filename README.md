@@ -41,6 +41,34 @@ Images: `assets/examples/blob_apple_{target,painting,filmstrip}.png`, `blob_suns
 
 ---
 
+## Retrieval-guided synthesis (v0.5.0) — real references → fusion → blobs
+
+The LLM **searches the web itself** (any model with browsing tools) and passes the reference photos it
+found through `add_reference(url|path|data_base64, role, author, source, license, license_url,
+landing_url)`. ZERO-IMAGE records full provenance, analyses each reference with classical CV
+(`analyze_reference`: GrabCut mask, dominant colours, lighting hint, texture, horizon, depth hint),
+builds an editable layered composition (`create_composition` / `modify_composition`, history kept),
+renders a **raster target** with real fusion (`render_composition`: masks, transforms, alpha/blend
+modes, Laplacian-pyramid multiband blending, Poisson seamless cloning, Reinhard colour transfer,
+procedural haze/glow/shadows/reflections/water/vignette/grain), then the Gaussian blob painter learns
+that target (`paint_blobs`, speed presets `fast` ≈7–13 s / `balanced` ≈18–50 s / `high` ≈2 min).
+
+Measured through MCP with real CC BY 2.0 references (reports with attribution in
+`docs/benchmarks/reference_test_{boat,portrait}_report.json`; images in `outputs/reference_tests/`):
+
+| Experiment | References | Target render | B composition | Blob fast | Blob balanced |
+|---|---|---|---|---|---|
+| Fishing boat at sunset | 4 (boat, ocean, sunset sky, wood planks) | 384×216, 1.0 s | std 0.178, edge 0.0525, colourfulness 0.188 | 13.4 s, 900 blobs, PSNR 21.6 / SSIM 0.61 | 47.5 s, 1 500 blobs, PSNR 27.0 / SSIM 0.88 |
+| Portrait | 1 (B&W smiling portrait) | 320×400, 0.6 s | std 0.230, edge 0.0384, colourfulness 0.038 | 16.8 s, 900 blobs, PSNR 22.2 / SSIM 0.72 | 51.5 s, 1 500 blobs, PSNR 30.4 / SSIM 0.94 |
+
+Evaluation is kept separate: **A** reference quality, **B** composition quality (heuristics),
+**C** Gaussian fidelity (PSNR/SSIM measure reproduction of the target only). Details:
+[`docs/architecture/RETRIEVAL_SYNTHESIS.md`](docs/architecture/RETRIEVAL_SYNTHESIS.md), ADR-008.
+Downloaded third-party photographs stay in the local git-ignored output folder, never in the repo.
+Replay: `python scripts/run_reference_boat_test.py` and `python scripts/run_reference_portrait_test.py`.
+
+---
+
 ## Second path — 3D visual construction engine
 
 You (an AI agent) receive a natural-language request, reason about the image, design the scene,
@@ -121,6 +149,13 @@ Register it in any MCP-compatible host (Claude Desktop, Claude Code, GPT/DeepSee
 | `paint_blobs` | gradient-descent blob painting of a target or render → PNG + filmstrip + PSNR/SSIM/loss |
 | `generate_blobs` | one call: canvas program → target → blob painting (JSON + painting + filmstrip + target) |
 | `list_paintings` / `get_painting` | blob painting history and retrieval |
+| `add_reference` | register a reference YOU found (url / path / base64) with provenance |
+| `search_references` | optional fallback search (Openverse / Wikimedia) for LLMs without web search |
+| `list_references` / `get_reference` | reference library + provenance |
+| `analyze_reference` | classical-CV analysis (GrabCut mask, colours, lighting, texture, horizon, depth hint) |
+| `create_composition` / `modify_composition` / `get_composition` / `list_compositions` | persistent layered composition (layers, transforms, masks, blends, adjust, procedural steps, history) |
+| `render_composition` | fuse the composition into a raster target (Poisson, Laplacian pyramids, colour transfer, procedural completion) |
+| `evaluate_composition` | stage-B heuristic metrics of a target (separate from PSNR/SSIM fidelity) |
 | `get_engine_status` | capabilities, renderer features, scenes/renders counts |
 | `get_scene_dsl_reference` | machine-readable reference of the whole scene DSL (generators, materials, lights, water, post, operations) |
 | `build_scene` | create a persistent scene from a scene JSON |
@@ -270,6 +305,10 @@ old API (`zero_image.api.ZeroImageAPI`).
 ```
 src/zero_image/
   paint/         canvas.py (2D LLM canvas DSL) · blobs.py (gradient-descent blob painter)  ← primary path
+  references/    store.py (LLM-supplied references + provenance, optional fallback search) · analyze.py (classical CV)
+  compose/       scene.py (layered composition + history) · fusion.py (Poisson, Laplacian pyramids, colour transfer,
+                 procedural completion) · render.py (raster target)
+  evaluation.py  separate A/B/C evaluation
   visual/        mathutil.py · meshgen.py · scene.py · renderer.py · program.py   ← 3D construction engine
   api/           scene_api.py (SceneAPI, dsl_reference) · pipeline.py (experimental diffusion API)
   mcp_server.py  MCP tools (official SDK v2, 25 tools)
@@ -299,6 +338,7 @@ python scripts/inspect_image.py image.png
 ## Documentation
 
 * [Blob painter architecture](docs/architecture/BLOB_PAINTER.md) · [ADR-007](docs/research/adr/ADR-007-blob-painter-text-to-blobs.md)
+* [Retrieval-guided synthesis](docs/architecture/RETRIEVAL_SYNTHESIS.md) · [ADR-008](docs/research/adr/ADR-008-retrieval-guided-synthesis.md)
 * [Visual engine architecture](docs/architecture/VISUAL_ENGINE.md)
 * [ADR-006 — visual construction engine](docs/research/adr/ADR-006-visual-construction-engine.md)
 * [ADRs](docs/research/adr/) · [architecture decision record](docs/research/ARCHITECTURE_DECISION.md)

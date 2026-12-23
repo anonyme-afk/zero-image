@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0 — Retrieval-guided visual synthesis
+- **Added** `zero_image.references`: LLM-supplied references with provenance (`add_reference` from
+  URL/path/base64), optional fallback search (Openverse/Wikimedia), classical-CV analysis (GrabCut
+  mask + saliency fallback, dominant colours, lighting hint, texture, horizon, depth hint).
+- **Added** `zero_image.compose`: persistent editable layered compositions (+ history, patch ops),
+  fusion (alpha blend modes, Laplacian-pyramid multiband, Poisson seamless cloning, Reinhard
+  colour transfer, procedural water/haze/glow/shadow/reflection/vignette/grain/grade) and raster
+  target rendering.
+- **Added** `zero_image.evaluation`: separate A (references) / B (composition) / C (Gaussian
+  fidelity) evaluation.
+- **Added** speed presets for the blob painter: `quality="fast"` (≈7–13 s), `balanced`, `high`.
+- **Added** 11 MCP tools (36 total): add_reference, search_references, list_references,
+  get_reference, analyze_reference, create_composition, get_composition, list_compositions,
+  modify_composition, render_composition, evaluate_composition.
+- **Added** retrieval-guided experiments driven through MCP with real CC BY 2.0 references
+  (fishing boat: 4 references; portrait: 1 reference), reports in `docs/benchmarks/`, docs
+  `docs/architecture/RETRIEVAL_SYNTHESIS.md`, ADR-008, tests.
+
 ## 0.4.1 — Human face blob-painting test
 - **Added** `examples/canvas_programs/portrait_face.py` (57-layer 2D portrait: face, eyes, brows,
   nose, lips, hair, neck, shoulders) and its blob-painting test in `scripts/run_blob_paint_tests.py`.

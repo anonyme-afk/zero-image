@@ -13,7 +13,9 @@ REQUIRED_TOOLS = {
     "list_scenes", "delete_scene", "modify_scene", "add_geometry", "set_material", "set_lighting",
     "set_camera", "render_scene", "inspect_render", "refine_render", "export_image", "list_renders",
     "get_generation_status", "cancel_generation", "get_canvas_reference", "paint_canvas", "paint_blobs",
-    "generate_blobs", "list_paintings", "get_painting",
+    "generate_blobs", "list_paintings", "get_painting", "add_reference", "search_references", "list_references",
+    "get_reference", "analyze_reference", "create_composition", "get_composition", "list_compositions",
+    "modify_composition", "render_composition", "evaluate_composition",
 }
 
 SIMPLE_SCENE = {
@@ -199,4 +201,57 @@ canvas = {"name": "mcp canvas", "width": 48, "height": 48,
             bad = await client.call_tool("paint_canvas", {"code": "import os\ncanvas = {}"})
             err = json.loads(_texts(bad)[0])
             assert err["status"] == "error"
+    asyncio.run(run())
+
+
+def test_mcp_reference_composition_pipeline(tmp_path):
+    import numpy as np
+    from PIL import Image
+
+    async def run():
+        # synthetic reference image (no third-party photo needed for the test)
+        y, x = np.mgrid[0:48, 0:64].astype(np.float32) / 63.0
+        arr = np.stack([0.2 + 0.6 * y, 0.3 + 0.4 * x, 0.7 - 0.3 * y], -1)
+        ref_path = tmp_path / "ref.png"
+        Image.fromarray((np.clip(arr, 0, 1) * 255).astype(np.uint8)).save(ref_path)
+
+        async with Client(_server_params(tmp_path)) as client:
+            r = json.loads(_texts(await client.call_tool("add_reference", {
+                "path": str(ref_path), "role": "sky", "title": "synthetic", "author": "test",
+                "source": "unit", "license": "CC0"}))[0])
+            assert r["status"] == "registered" and r["ref_id"].startswith("ref_") and r["license"] == "CC0"
+            rid = r["ref_id"]
+
+            an = await client.call_tool("analyze_reference", {"ref_id": rid})
+            assert len(_images(an)) == 1  # mask PNG
+            aj = json.loads(_texts(an)[0])
+            assert aj["status"] == "analyzed" and "dominant_colors" in aj["analysis"]
+
+            comp = {"name": "e2e comp", "width": 96, "height": 64,
+                    "background": {"type": "linear", "colors": [[0.05, 0.05, 0.15], [0.9, 0.5, 0.2]]},
+                    "layers": [{"id": "sky", "asset_id": rid, "mask": "none", "position": [0.5, 0.5], "scale": 1.0}],
+                    "procedural": [{"type": "vignette", "amount": 0.2}]}
+            cj = json.loads(_texts(await client.call_tool("create_composition", {"composition": comp}))[0])
+            assert cj["status"] == "created" and cj["composition_id"].startswith("comp_")
+            cid = cj["composition_id"]
+
+            rr = await client.call_tool("render_composition", {"composition_id": cid})
+            assert len(_images(rr)) == 1
+            rj = json.loads(_texts(rr)[0])
+            assert rj["status"] == "rendered" and rj["target_id"].startswith("target_")
+            assert rj["diagnostics"]["layers"][0]["coverage"] > 0.5
+            tid = rj["target_id"]
+
+            ev = json.loads(_texts(await client.call_tool("evaluate_composition", {"target_id": tid}))[0])
+            assert "B_composition_quality" in ev and ev["B_composition_quality"]["has_layers"] is True
+
+            mj = json.loads(_texts(await client.call_tool("modify_composition", {"composition_id": cid, "operations": [
+                {"op": "add_procedural", "step": {"type": "grain", "amount": 0.02, "seed": 1}},
+                {"op": "set_layer", "id": "sky", "changes": {"adjust": {"exposure": -0.2}}}]}))[0])
+            assert mj["status"] == "modified" and mj["history_length"] == 3
+
+            pc = await client.call_tool("paint_blobs", {"source_id": tid, "quality": "fast"})
+            pj = json.loads(_texts(pc)[0])
+            assert pj["status"] == "painted" and len(_images(pc)) == 2  # painting + filmstrip
+            assert pj["metrics"]["steps_completed"] == 80 and pj["metrics"]["n_splats"] >= 200
     asyncio.run(run())

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zero-image"
-version = "0.4.1"
+version = "0.5.0"
 description = "ZERO-IMAGE: a model-agnostic visual construction and 3D rendering engine controlled by any LLM through MCP (scene DSL + sandboxed scene programs, procedural geometry/materials/lighting, ocean and sky, software rasteriser, optional differentiable Gaussian-splat refinement)."
 readme = "README.md"
 requires-python = ">=3.11"

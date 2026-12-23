@@ -1,0 +1,537 @@
+{
+ "experiment": "retrieval_guided_boat",
+ "references": [
+  {
+   "ref_id": "ref_b2fdb192da",
+   "role": "subject",
+   "title": "Fishing Boat - 'Sea Quest'",
+   "author": "Dave Hamster",
+   "source": "openverse:flickr",
+   "license": "by 2.0",
+   "license_url": "https://creativecommons.org/licenses/by/2.0/",
+   "landing_url": "https://www.flickr.com/photos/14265068@N00/16140939278",
+   "url": "https://live.staticflickr.com/7581/16140939278_40174e3cca_b.jpg",
+   "width": 1024,
+   "height": 680,
+   "sha256": "b2fdb192da9fd44c6f5c841812941b5ce74a747ce9396cc40ee8738f565cd327",
+   "downloaded_at": "2026-12-23T11:17:27Z"
+  },
+  {
+   "ref_id": "ref_aaf68cfca9",
+   "role": "ocean",
+   "title": "casablanca-Ocean waves and fishing boys",
+   "author": "ustung",
+   "source": "openverse:flickr",
+   "license": "by 2.0",
+   "license_url": "https://creativecommons.org/licenses/by/2.0/",
+   "landing_url": "https://www.flickr.com/photos/126397594@N03/16941494116",
+   "url": "https://live.staticflickr.com/8716/16941494116_fb52a1943e_b.jpg",
+   "width": 1024,
+   "height": 616,
+   "sha256": "aaf68cfca928488c7fa7d2ef0f47bb5b9a5ddb1382253d59051e14c778ac4ec6",
+   "downloaded_at": "2026-12-23T11:17:27Z"
+  },
+  {
+   "ref_id": "ref_838fd5b074",
+   "role": "sky",
+   "title": "Sunset, sky clouds.",
+   "author": "wwward0",
+   "source": "openverse:flickr",
+   "license": "by 2.0",
+   "license_url": "https://creativecommons.org/licenses/by/2.0/",
+   "landing_url": "https://www.flickr.com/photos/15802578@N00/15182745621",
+   "url": "https://live.staticflickr.com/3879/15182745621_2af6b9f5b7_b.jpg",
+   "width": 1024,
+   "height": 683,
+   "sha256": "838fd5b0740dbc882133de8321d1968f02cf9104061e6fd6efefb531f2f41eea",
+   "downloaded_at": "2026-12-23T11:17:28Z"
+  },
+  {
+   "ref_id": "ref_0147b7327e",
+   "role": "texture",
+   "title": "Wood Planks texture",
+   "author": "Mary Vican",
+   "source": "openverse:flickr",
+   "license": "by 2.0",
+   "license_url": "https://creativecommons.org/licenses/by/2.0/",
+   "landing_url": "https://www.flickr.com/photos/26499572@N08/6028076059",
+   "url": "https://live.staticflickr.com/6064/6028076059_16bde0a230_b.jpg",
+   "width": 1024,
+   "height": 680,
+   "sha256": "0147b7327efb02d6689d6e5a752e9459f2f35a67e2e667fadcc0e9448cd89278",
+   "downloaded_at": "2026-12-23T11:17:28Z"
+  }
+ ],
+ "steps": {
+  "render_composition": {
+   "seconds": 1.01,
+   "composition_id": "comp_999a58e79e",
+   "target_id": "target_69833783b8",
+   "diagnostics": {
+    "width": 384,
+    "height": 216,
+    "mean_luminance": 0.3576,
+    "std_luminance": 0.1781,
+    "edge_density": 0.0525,
+    "mean_saturation": 0.1543,
+    "colorfulness": 0.1878,
+    "layers": [
+     {
+      "id": "sky",
+      "asset_id": "ref_838fd5b074",
+      "role": "sky",
+      "mask": "none",
+      "blend_used": "normal",
+      "coverage": 1.0,
+      "bbox": [
+       0,
+       0,
+       384,
+       216
+      ],
+      "mean_luminance": 0.208
+     },
+     {
+      "id": "ocean",
+      "asset_id": "ref_aaf68cfca9",
+      "role": "ocean",
+      "mask": "none",
+      "blend_used": "multiband",
+      "coverage": 0.4213,
+      "bbox": [
+       0,
+       125,
+       384,
+       216
+      ],
+      "mean_luminance": 0.329
+     },
+     {
+      "id": "boat",
+      "asset_id": "ref_b2fdb192da",
+      "role": "subject",
+      "mask": "auto",
+      "blend_used": "normal",
+      "coverage": 0.027,
+      "bbox": [
+       115,
+       91,
+       230,
+       175
+      ],
+      "mean_luminance": 0.45
+     },
+     {
+      "id": "pier",
+      "asset_id": "ref_0147b7327e",
+      "role": "texture",
+      "mask": "none",
+      "blend_used": "normal",
+      "coverage": 0.0353,
+      "bbox": [
+       0,
+       177,
+       100,
+       216
+      ],
+      "mean_luminance": 0.303
+     }
+    ],
+    "procedural": [
+     {
+      "type": "haze"
+     },
+     {
+      "type": "glow"
+     },
+     {
+      "type": "reflection"
+     },
+     {
+      "type": "vignette"
+     },
+     {
+      "type": "grain"
+     },
+     {
+      "type": "grade"
+     }
+    ],
+    "fraction_covered_by_layers": 1.484
+   }
+  },
+  "evaluate_composition": {
+   "target_id": "target_69833783b8",
+   "composition_id": "comp_999a58e79e",
+   "B_composition_quality": {
+    "dynamic_range_proxy": 0.1781,
+    "edge_density": 0.0525,
+    "colorfulness": 0.1878,
+    "mean_saturation": 0.1543,
+    "layer_coverage_sum": 1.484,
+    "layers": 4,
+    "contrast_ok": true,
+    "detail_ok": true,
+    "colour_ok": true,
+    "has_layers": true,
+    "heuristic_score": 1.0,
+    "note": "heuristic composition metrics only; visual inspection is still required"
+   },
+   "diagnostics": {
+    "width": 384,
+    "height": 216,
+    "mean_luminance": 0.3576,
+    "std_luminance": 0.1781,
+    "edge_density": 0.0525,
+    "mean_saturation": 0.1543,
+    "colorfulness": 0.1878,
+    "layers": [
+     {
+      "id": "sky",
+      "asset_id": "ref_838fd5b074",
+      "role": "sky",
+      "mask": "none",
+      "blend_used": "normal",
+      "coverage": 1.0,
+      "bbox": [
+       0,
+       0,
+       384,
+       216
+      ],
+      "mean_luminance": 0.208
+     },
+     {
+      "id": "ocean",
+      "asset_id": "ref_aaf68cfca9",
+      "role": "ocean",
+      "mask": "none",
+      "blend_used": "multiband",
+      "coverage": 0.4213,
+      "bbox": [
+       0,
+       125,
+       384,
+       216
+      ],
+      "mean_luminance": 0.329
+     },
+     {
+      "id": "boat",
+      "asset_id": "ref_b2fdb192da",
+      "role": "subject",
+      "mask": "auto",
+      "blend_used": "normal",
+      "coverage": 0.027,
+      "bbox": [
+       115,
+       91,
+       230,
+       175
+      ],
+      "mean_luminance": 0.45
+     },
+     {
+      "id": "pier",
+      "asset_id": "ref_0147b7327e",
+      "role": "texture",
+      "mask": "none",
+      "blend_used": "normal",
+      "coverage": 0.0353,
+      "bbox": [
+       0,
+       177,
+       100,
+       216
+      ],
+      "mean_luminance": 0.303
+     }
+    ],
+    "procedural": [
+     {
+      "type": "haze"
+     },
+     {
+      "type": "glow"
+     },
+     {
+      "type": "reflection"
+     },
+     {
+      "type": "vignette"
+     },
+     {
+      "type": "grain"
+     },
+     {
+      "type": "grade"
+     }
+    ],
+    "fraction_covered_by_layers": 1.484
+   }
+  },
+  "paint_blobs": {
+   "fast": {
+    "seconds": 13.35,
+    "metrics": {
+     "psnr": 21.59,
+     "ssim": 0.6082,
+     "l1": 0.05313,
+     "steps_completed": 80,
+     "n_splats": 900,
+     "width": 128,
+     "height": 72,
+     "stopped_early": false,
+     "elapsed_seconds": 13.08,
+     "mode": "blob_painting",
+     "blob_count": 900,
+     "loss_first": 0.21217,
+     "loss_last": 0.05257
+    },
+    "painting_id": "blob_64f0604632"
+   },
+   "balanced": {
+    "seconds": 47.47,
+    "metrics": {
+     "psnr": 26.97,
+     "ssim": 0.8774,
+     "l1": 0.0235,
+     "steps_completed": 140,
+     "n_splats": 1500,
+     "width": 128,
+     "height": 72,
+     "stopped_early": false,
+     "elapsed_seconds": 47.17,
+     "mode": "blob_painting",
+     "blob_count": 1500,
+     "loss_first": 0.20657,
+     "loss_last": 0.02366
+    },
+    "painting_id": "blob_d86103795e"
+   }
+  }
+ },
+ "evaluation": {
+  "A_reference_quality": [
+   {
+    "ref_id": "ref_b2fdb192da",
+    "role": "subject",
+    "resolution": [
+     1024,
+     680
+    ],
+    "resolution_score": 0.852,
+    "license": "by 2.0",
+    "license_known": true,
+    "author": "Dave Hamster",
+    "source": "openverse:flickr",
+    "url": "https://live.staticflickr.com/7581/16140939278_40174e3cca_b.jpg",
+    "sharpness_score": 0.95,
+    "edge_density": 0.065,
+    "texture_score": 0.433,
+    "mask_coverage": 0.1368,
+    "dominant_colors": [
+     {
+      "rgb": [
+       107,
+       118,
+       137
+      ],
+      "share": 0.538
+     },
+     {
+      "rgb": [
+       156,
+       155,
+       157
+      ],
+      "share": 0.378
+     },
+     {
+      "rgb": [
+       24,
+       20,
+       25
+      ],
+      "share": 0.029
+     }
+    ],
+    "detail_ok": true
+   },
+   {
+    "ref_id": "ref_aaf68cfca9",
+    "role": "ocean",
+    "resolution": [
+     1024,
+     616
+    ],
+    "resolution_score": 0.817,
+    "license": "by 2.0",
+    "license_known": true,
+    "author": "ustung",
+    "source": "openverse:flickr",
+    "url": "https://live.staticflickr.com/8716/16941494116_fb52a1943e_b.jpg",
+    "sharpness_score": 0.868,
+    "edge_density": 0.0989,
+    "texture_score": 0.659,
+    "mask_coverage": 0.254,
+    "dominant_colors": [
+     {
+      "rgb": [
+       42,
+       83,
+       118
+      ],
+      "share": 0.347
+     },
+     {
+      "rgb": [
+       114,
+       146,
+       168
+      ],
+      "share": 0.296
+     },
+     {
+      "rgb": [
+       76,
+       109,
+       137
+      ],
+      "share": 0.154
+     }
+    ],
+    "detail_ok": true
+   },
+   {
+    "ref_id": "ref_838fd5b074",
+    "role": "sky",
+    "resolution": [
+     1024,
+     683
+    ],
+    "resolution_score": 0.854,
+    "license": "by 2.0",
+    "license_known": true,
+    "author": "wwward0",
+    "source": "openverse:flickr",
+    "url": "https://live.staticflickr.com/3879/15182745621_2af6b9f5b7_b.jpg",
+    "sharpness_score": 0.862,
+    "edge_density": 0.1038,
+    "texture_score": 0.692,
+    "mask_coverage": 0.3166,
+    "dominant_colors": [
+     {
+      "rgb": [
+       17,
+       11,
+       7
+      ],
+      "share": 0.487
+     },
+     {
+      "rgb": [
+       140,
+       121,
+       98
+      ],
+      "share": 0.2
+     },
+     {
+      "rgb": [
+       67,
+       49,
+       29
+      ],
+      "share": 0.136
+     }
+    ],
+    "detail_ok": true
+   },
+   {
+    "ref_id": "ref_0147b7327e",
+    "role": "texture",
+    "resolution": [
+     1024,
+     680
+    ],
+    "resolution_score": 0.852,
+    "license": "by 2.0",
+    "license_known": true,
+    "author": "Mary Vican",
+    "source": "openverse:flickr",
+    "url": "https://live.staticflickr.com/6064/6028076059_16bde0a230_b.jpg",
+    "sharpness_score": 1.0,
+    "edge_density": 0.2533,
+    "texture_score": 1.0,
+    "mask_coverage": 0.3,
+    "dominant_colors": [
+     {
+      "rgb": [
+       106,
+       112,
+       119
+      ],
+      "share": 0.557
+     },
+     {
+      "rgb": [
+       133,
+       144,
+       150
+      ],
+      "share": 0.146
+     },
+     {
+      "rgb": [
+       72,
+       78,
+       88
+      ],
+      "share": 0.132
+     }
+    ],
+    "detail_ok": true
+   }
+  ],
+  "B_composition_quality": {
+   "dynamic_range_proxy": 0.1781,
+   "edge_density": 0.0525,
+   "colorfulness": 0.1878,
+   "mean_saturation": 0.1543,
+   "layer_coverage_sum": 1.484,
+   "layers": 4,
+   "contrast_ok": true,
+   "detail_ok": true,
+   "colour_ok": true,
+   "has_layers": true,
+   "heuristic_score": 1.0,
+   "note": "heuristic composition metrics only; visual inspection is still required"
+  },
+  "C_gaussian_reconstruction_quality": {
+   "fast": {
+    "psnr_db": 21.59,
+    "ssim": 0.6082,
+    "l1": 0.05313,
+    "blobs": 900,
+    "steps": 80,
+    "loss_first": 0.21217,
+    "loss_last": 0.05257,
+    "elapsed_seconds": 13.08,
+    "note": "PSNR/SSIM measure FIDELITY to the target only \u2014 they say nothing about whether the composition/target is semantically correct or photorealistic"
+   },
+   "balanced": {
+    "psnr_db": 26.97,
+    "ssim": 0.8774,
+    "l1": 0.0235,
+    "blobs": 1500,
+    "steps": 140,
+    "loss_first": 0.20657,
+    "loss_last": 0.02366,
+    "elapsed_seconds": 47.17,
+    "note": "PSNR/SSIM measure FIDELITY to the target only \u2014 they say nothing about whether the composition/target is semantically correct or photorealistic"
+   }
+  },
+  "warning": "A, B and C are independent; high PSNR/SSIM only means the blobs reproduced the target."
+ }
+}

@@ -1,0 +1,255 @@
+{
+ "experiment": "retrieval_guided_portrait",
+ "references": [
+  {
+   "ref_id": "ref_6f3a790a1f",
+   "role": "portrait",
+   "title": "Smiling portrait",
+   "author": "Capture The Uncapturable",
+   "source": "openverse:flickr",
+   "license": "by 2.0",
+   "license_url": "https://creativecommons.org/licenses/by/2.0/",
+   "landing_url": "https://www.flickr.com/photos/44612398@N04/6563509303",
+   "url": "https://live.staticflickr.com/7013/6563509303_a33afd6830_b.jpg",
+   "width": 1024,
+   "height": 683,
+   "sha256": "6f3a790a1fa615a0869cab5511e5b70bf8c747586e5e825515104d319a9996ab",
+   "downloaded_at": "2026-12-23T11:21:46Z"
+  }
+ ],
+ "steps": {
+  "render_composition": {
+   "seconds": 0.61,
+   "composition_id": "comp_6a273a4cad",
+   "target_id": "target_05fa6358b4",
+   "diagnostics": {
+    "width": 320,
+    "height": 400,
+    "mean_luminance": 0.3415,
+    "std_luminance": 0.2297,
+    "edge_density": 0.0384,
+    "mean_saturation": 0.0333,
+    "colorfulness": 0.0384,
+    "layers": [
+     {
+      "id": "portrait",
+      "asset_id": "ref_6f3a790a1f",
+      "role": "portrait",
+      "mask": "none",
+      "blend_used": "normal",
+      "coverage": 0.518,
+      "bbox": [
+       32,
+       70,
+       288,
+       329
+      ],
+      "mean_luminance": 0.464
+     }
+    ],
+    "procedural": [
+     {
+      "type": "glow"
+     },
+     {
+      "type": "vignette"
+     },
+     {
+      "type": "grain"
+     },
+     {
+      "type": "grade"
+     }
+    ],
+    "fraction_covered_by_layers": 0.518
+   }
+  },
+  "evaluate_composition": {
+   "target_id": "target_05fa6358b4",
+   "composition_id": "comp_6a273a4cad",
+   "B_composition_quality": {
+    "dynamic_range_proxy": 0.2297,
+    "edge_density": 0.0384,
+    "colorfulness": 0.0384,
+    "mean_saturation": 0.0333,
+    "layer_coverage_sum": 0.518,
+    "layers": 1,
+    "contrast_ok": true,
+    "detail_ok": true,
+    "colour_ok": false,
+    "has_layers": true,
+    "heuristic_score": 0.75,
+    "note": "heuristic composition metrics only; visual inspection is still required"
+   },
+   "diagnostics": {
+    "width": 320,
+    "height": 400,
+    "mean_luminance": 0.3415,
+    "std_luminance": 0.2297,
+    "edge_density": 0.0384,
+    "mean_saturation": 0.0333,
+    "colorfulness": 0.0384,
+    "layers": [
+     {
+      "id": "portrait",
+      "asset_id": "ref_6f3a790a1f",
+      "role": "portrait",
+      "mask": "none",
+      "blend_used": "normal",
+      "coverage": 0.518,
+      "bbox": [
+       32,
+       70,
+       288,
+       329
+      ],
+      "mean_luminance": 0.464
+     }
+    ],
+    "procedural": [
+     {
+      "type": "glow"
+     },
+     {
+      "type": "vignette"
+     },
+     {
+      "type": "grain"
+     },
+     {
+      "type": "grade"
+     }
+    ],
+    "fraction_covered_by_layers": 0.518
+   }
+  },
+  "paint_blobs": {
+   "fast": {
+    "seconds": 16.81,
+    "metrics": {
+     "psnr": 22.16,
+     "ssim": 0.7169,
+     "l1": 0.05138,
+     "steps_completed": 80,
+     "n_splats": 900,
+     "width": 102,
+     "height": 128,
+     "stopped_early": false,
+     "elapsed_seconds": 15.48,
+     "mode": "blob_painting",
+     "blob_count": 900,
+     "loss_first": 0.24433,
+     "loss_last": 0.05102
+    },
+    "painting_id": "blob_1e2e82b59f"
+   },
+   "balanced": {
+    "seconds": 51.51,
+    "metrics": {
+     "psnr": 30.37,
+     "ssim": 0.9391,
+     "l1": 0.01563,
+     "steps_completed": 140,
+     "n_splats": 1500,
+     "width": 102,
+     "height": 128,
+     "stopped_early": false,
+     "elapsed_seconds": 51.14,
+     "mode": "blob_painting",
+     "blob_count": 1500,
+     "loss_first": 0.24545,
+     "loss_last": 0.01577
+    },
+    "painting_id": "blob_7b15155c6d"
+   }
+  }
+ },
+ "evaluation": {
+  "A_reference_quality": [
+   {
+    "ref_id": "ref_6f3a790a1f",
+    "role": "portrait",
+    "resolution": [
+     1024,
+     683
+    ],
+    "resolution_score": 0.854,
+    "license": "by 2.0",
+    "license_known": true,
+    "author": "Capture The Uncapturable",
+    "source": "openverse:flickr",
+    "url": "https://live.staticflickr.com/7013/6563509303_a33afd6830_b.jpg",
+    "sharpness_score": 0.704,
+    "edge_density": 0.0857,
+    "texture_score": 0.571,
+    "mask_coverage": 0.3,
+    "dominant_colors": [
+     {
+      "rgb": [
+       76,
+       76,
+       76
+      ],
+      "share": 0.27
+     },
+     {
+      "rgb": [
+       119,
+       119,
+       119
+      ],
+      "share": 0.246
+     },
+     {
+      "rgb": [
+       163,
+       163,
+       163
+      ],
+      "share": 0.2
+     }
+    ],
+    "detail_ok": true
+   }
+  ],
+  "B_composition_quality": {
+   "dynamic_range_proxy": 0.2297,
+   "edge_density": 0.0384,
+   "colorfulness": 0.0384,
+   "mean_saturation": 0.0333,
+   "layer_coverage_sum": 0.518,
+   "layers": 1,
+   "contrast_ok": true,
+   "detail_ok": true,
+   "colour_ok": false,
+   "has_layers": true,
+   "heuristic_score": 0.75,
+   "note": "heuristic composition metrics only; visual inspection is still required"
+  },
+  "C_gaussian_reconstruction_quality": {
+   "fast": {
+    "psnr_db": 22.16,
+    "ssim": 0.7169,
+    "l1": 0.05138,
+    "blobs": 900,
+    "steps": 80,
+    "loss_first": 0.24433,
+    "loss_last": 0.05102,
+    "elapsed_seconds": 15.48,
+    "note": "PSNR/SSIM measure FIDELITY to the target only \u2014 they say nothing about whether the composition/target is semantically correct or photorealistic"
+   },
+   "balanced": {
+    "psnr_db": 30.37,
+    "ssim": 0.9391,
+    "l1": 0.01563,
+    "blobs": 1500,
+    "steps": 140,
+    "loss_first": 0.24545,
+    "loss_last": 0.01577,
+    "elapsed_seconds": 51.14,
+    "note": "PSNR/SSIM measure FIDELITY to the target only \u2014 they say nothing about whether the composition/target is semantically correct or photorealistic"
+   }
+  },
+  "warning": "A, B and C are independent; high PSNR/SSIM only means the blobs reproduced the target."
+ }
+}

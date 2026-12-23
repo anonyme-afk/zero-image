@@ -203,3 +203,34 @@ Chronological record of engineering experiments. Numbers are measured on the dev
   120 (1 594) -> 168 (2 341) -> 204 (~3 088) -> 240 (3 200).
 - Artefacts: assets/examples/blob_face_{target,painting,filmstrip}.png,
   docs/benchmarks/blob_painting_face_report.json; test added to scripts/run_blob_paint_tests.py.
+
+
+## 2026-12 — v0.5: retrieval-guided synthesis (references -> fusion -> blobs)
+
+- Requirement: retrieval-guided visual synthesis — LLM finds reference photographs, ZERO-IMAGE
+  analyses them, builds an editable layered composition, fuses (Poisson, Laplacian pyramids, colour
+  transfer, procedural completion) into a raster target, then the Gaussian blob painter learns it;
+  separate A/B/C evaluation; fast presets (seconds), image search not counted.
+- User clarified: the LLM performs the web search itself. Reference intake is LLM-supplied
+  (`add_reference(url|path|base64, provenance)`); optional fallback `search_references`
+  (Openverse/Wikimedia) kept for LLMs without search. Upstream photos never committed (outputs/).
+- New modules: references/store.py (provenance, dedupe by sha256), references/analyze.py (GrabCut
+  mask + saliency fallback, k-means colours, lighting hint, edges/sharpness/texture/entropy,
+  horizon, heuristic depth hint, Hough count), compose/scene.py (layered composition + history +
+  ops), compose/fusion.py (alpha blends, Laplacian-pyramid multiband [Burt & Adelson 1983],
+  Poisson seamless clone [Perez et al. 2003], Reinhard Lab colour transfer, procedural water/haze/
+  glow/shadow/reflection/vignette/grain), compose/render.py, evaluation.py (A/B/C separate).
+- Bug fixed: Laplacian pyramid levels indexed finest/coarsest in reverse (broadcast error).
+- API + MCP: 11 new tools -> 36 total; paint_blobs/generate_blobs quality presets fast/balanced/high.
+- Speed measured: analysis 1.1-1.9 s (reduced from 4-10 s by 256 px + 3 GrabCut iters);
+  composition render 0.6-1.0 s; blob fast 7.7-16.8 s; balanced 17.9-51.5 s.
+- Real references (Openverse/Flickr CC BY 2.0): boat 'Sea Quest' (Dave Hamster), ocean waves
+  (ustung), sunset sky (wwward0), wood planks (Mary Vican), smiling portrait (Capture The
+  Uncapturable). Boat composition 384x216, 4 layers + 6 procedural steps: B std 0.178, edge
+  0.0525, colourfulness 0.188; C fast 13.35 s PSNR 21.59/SSIM 0.608, balanced 47.47 s PSNR 26.97/
+  SSIM 0.877. Portrait 320x400 medallion (first GrabCut attempt kept only part of the face ->
+  soft-edged full-photo medallion): B std 0.230, colourfulness 0.038 (B&W source); C fast 16.81 s
+  PSNR 22.16/SSIM 0.717, balanced 51.51 s PSNR 30.37/SSIM 0.939.
+- Tests: tests/unit/test_references_compose.py (5 tests), MCP e2e test_mcp_reference_composition_
+  pipeline (fast preset), raw JSON-RPC client updated to 36 tools. All pass.
+- Docs: docs/architecture/RETRIEVAL_SYNTHESIS.md, ADR-008, benchmarks §9, README, CHANGELOG 0.5.0.

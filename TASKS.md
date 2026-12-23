@@ -1,6 +1,14 @@
-# TASKS — current state (v0.4.0)
+# TASKS — current state (v0.5.0)
 
 ## Completed
+
+### v0.5 — retrieval-guided synthesis
+- [x] references store/analysis, composition+fusion+render, evaluation, 11 MCP tools, speed presets.
+- [x] Boat test (4 CC BY 2.0 refs): render 1.0 s, fast 13.4 s (PSNR 21.6/SSIM 0.61), balanced 47.5 s
+      (PSNR 27.0/SSIM 0.88); portrait test (1 ref): render 0.6 s, fast 16.8 s (PSNR 22.2/SSIM 0.72),
+      balanced 51.5 s (PSNR 30.4/SSIM 0.94).
+- [ ] Visual polish of compositions (better masks, more references, layout iterations) — needs
+      visual inspection by the user.
 
 ### v0.4 — blob painter (primary)
 - [x] 2D canvas DSL + sandbox (`paint/canvas.py`), blob painter (`paint/blobs.py`),

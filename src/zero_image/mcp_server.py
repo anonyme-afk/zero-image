@@ -297,15 +297,17 @@ async def paint_canvas(code: str, name: str | None = None) -> list[Any]:
 
 @mcp.tool(structured_output=False)
 async def paint_blobs(source_id: str, steps: int = 200, n_initial: int = 300, n_max: int = 2500,
-                      seed: int = 7, max_seconds: float | None = None, quick: bool = False) -> list[Any]:
+                      seed: int = 7, max_seconds: float | None = None, quick: bool = False,
+                      quality: str | None = None) -> list[Any]:
     """Gradient-descent blob painter: starting from random Gaussian blobs (noise), learn the target image
     (a target_id from paint_canvas or any render_id) with our differentiable rasteriser — sparse Adam,
     coarse-to-fine stages, random crops, error-driven densification. Returns JSON metrics (PSNR/SSIM vs target,
     blob count, loss curve, steps) + the blob-painted PNG + the filmstrip (step 0 noise -> final).
-    CPU guide: 128-160 px, 200-300 steps, 300-3000 blobs ~ 30-120 s; max_seconds can cap the run."""
+    quality preset: 'fast' (~5-10 s on CPU, 128 px, 80 steps, 200->900 blobs), 'balanced' (~25-35 s),
+    'high' (~2 min, 176 px); or pass steps/n_initial/n_max explicitly."""
     try:
         res = await _bg(get_api().paint_blobs, source_id, steps=steps, n_initial=n_initial, n_max=n_max,
-                        seed=seed, max_seconds=max_seconds, quick=quick)
+                        seed=seed, max_seconds=max_seconds, quick=quick, quality=quality)
         paths = [res.get("path")]
         if res.get("filmstrip"):
             paths.append(res["filmstrip"])
@@ -318,12 +320,12 @@ async def paint_blobs(source_id: str, steps: int = 200, n_initial: int = 300, n_
 @mcp.tool(structured_output=False)
 async def generate_blobs(code: str, steps: int = 200, n_initial: int = 300, n_max: int = 2500,
                          seed: int = 7, max_seconds: float | None = None, quick: bool = False,
-                         name: str | None = None) -> list[Any]:
+                         name: str | None = None, quality: str | None = None) -> list[Any]:
     """One-call pipeline: your 2D canvas program (instructions) -> target raster -> gradient-descent blob
     painting from noise. Returns JSON + the blob-painted PNG + the filmstrip + the target PNG."""
     try:
         res = await _bg(get_api().generate_blobs, code, steps=steps, n_initial=n_initial, n_max=n_max,
-                        seed=seed, max_seconds=max_seconds, quick=quick, name=name)
+                        seed=seed, max_seconds=max_seconds, quick=quick, name=name, quality=quality)
         paths = [res.get("path"), res.get("filmstrip"), res.get("target_path")]
         return _img_payload_multi(res, paths)
     except Exception as exc:  # noqa: BLE001
@@ -347,6 +349,128 @@ async def get_painting(painting_id: str) -> list[Any]:
         return _img_payload(res)
     except Exception as exc:  # noqa: BLE001
         return [_err(exc)]
+
+
+@mcp.tool(structured_output=False)
+async def add_reference(url: str | None = None, path: str | None = None, data_base64: str | None = None,
+                        role: str = "general", query: str = "", title: str = "", author: str = "unknown",
+                        source: str = "llm-supplied", license: str = "unknown", license_url: str = "",
+                        landing_url: str = "", tags: list[str] | None = None) -> str:
+    """Register a visual reference YOU (the LLM) found with your own web-search/browsing tools.
+    Provide exactly one of: url (ZERO-IMAGE downloads it), path (local file) or data_base64 (image bytes).
+    Pass the provenance you found: author, source (site/provider), license, license_url, landing_url, and the
+    role in the composition (subject, ocean, sky, texture, portrait, background...). Returns the ref_id."""
+    try:
+        return _j(await _bg(get_api().add_reference, url=url, path=path, data_base64=data_base64, role=role,
+                            query=query, title=title, author=author, source=source, license=license,
+                            license_url=license_url, landing_url=landing_url, tags=tags))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def search_references(query: str, role: str = "general", limit: int = 3, source: str = "openverse") -> str:
+    """OPTIONAL fallback for LLMs without web search: search a CC-licensed API (openverse|wikimedia), download
+    references and record provenance. Prefer add_reference with your own search results."""
+    try:
+        return _j(await _bg(get_api().search_references, query, role, limit, source))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def list_references() -> str:
+    """List registered references with provenance (URL, author, source, licence, date, dimensions, role)."""
+    try:
+        return _j(await _bg(get_api().list_references))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def get_reference(ref_id: str) -> list[Any]:
+    """Return a registered reference image with its provenance record."""
+    try:
+        res = await _bg(get_api().get_reference, ref_id)
+        return _img_payload(res)
+    except Exception as exc:  # noqa: BLE001
+        return [_err(exc)]
+
+
+@mcp.tool(structured_output=False)
+async def analyze_reference(ref_id: str) -> list[Any]:
+    """Analyse a reference (classical CV): foreground mask (GrabCut), dominant colours, luminance/contrast,
+    lighting direction hint, texture/edge/sharpness, horizon estimate, heuristic depth hint. Returns JSON + mask PNG."""
+    try:
+        res = await _bg(get_api().analyze_reference, ref_id)
+        mask = (res.get("analysis") or {}).get("mask_path")
+        return _img_payload_multi(res, [mask])
+    except Exception as exc:  # noqa: BLE001
+        return [_err(exc)]
+
+
+@mcp.tool(structured_output=False)
+async def create_composition(composition: dict[str, Any], name: str | None = None) -> str:
+    """Create a persistent layered composition (comp_<id>). Keys: name, width, height, background
+    (solid|linear|radial|asset), layers [{id, asset_id (ref_id), role, mask: 'auto'|'none'|{'type':'rect','box':[...]},
+    crop, position [cx,cy], scale, rotation, flip_x, opacity, blend: normal|multiply|screen|add|overlay|soft-light|
+    multiband|seamless, feather, adjust {exposure,contrast,saturation,temperature}, z}], procedural [{type: water|
+    haze|glow|shadow|reflection|vignette|grain|grade, ...}]. Each layer is independently editable; history is kept."""
+    try:
+        return _j(await _bg(get_api().create_composition, composition, name))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def get_composition(composition_id: str) -> str:
+    """Return the full JSON of a composition (layers, procedural steps, history)."""
+    try:
+        return _j(await _bg(get_api().get_composition, composition_id))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def list_compositions() -> str:
+    """List stored compositions."""
+    try:
+        return _j(await _bg(get_api().list_compositions))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def modify_composition(composition_id: str, operations: list[dict[str, Any]]) -> str:
+    """Patch a composition without rebuilding it. Ops: add_layer, remove_layer, set_layer (id, changes),
+    reorder_layers (order), set_background, add_procedural, set_procedural (index, step), remove_procedural (index),
+    set_canvas, set_name. History preserved."""
+    try:
+        return _j(await _bg(get_api().modify_composition, composition_id, operations))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def render_composition(composition_id: str, width: int | None = None, height: int | None = None) -> list[Any]:
+    """Render a composition to a raster target PNG (masked reference layers, transforms, Poisson seamless cloning,
+    Laplacian-pyramid blending, colour transfer, procedural water/haze/reflections). Returns JSON + target image +
+    diagnostics; pass the returned target_id to paint_blobs / evaluate_composition."""
+    try:
+        res = await _bg(get_api().render_composition, composition_id, width, height)
+        return _img_payload(res)
+    except Exception as exc:  # noqa: BLE001
+        return [_err(exc)]
+
+
+@mcp.tool(structured_output=False)
+async def evaluate_composition(target_id: str) -> str:
+    """Stage-B heuristic evaluation of a rendered composition target (contrast, edge density, colourfulness,
+    coverage), independent from stage-A reference quality and stage-C Gaussian fidelity (PSNR/SSIM)."""
+    try:
+        return _j(await _bg(get_api().evaluate_composition, target_id))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
 
 
 @mcp.tool(structured_output=False)

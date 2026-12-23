@@ -1,6 +1,18 @@
-# ZERO-IMAGE Roadmap — v0.4.0 (gradient-descent blob painter + visual construction engine)
+# ZERO-IMAGE Roadmap — v0.5.0 (retrieval-guided synthesis + blob painter + visual construction engine)
 
 ## Done
+
+### v0.5 — retrieval-guided synthesis (references → fusion → blobs)
+- [x] LLM-supplied references with provenance (`add_reference` url/path/base64) + optional fallback
+      search (Openverse/Wikimedia); never committed to the repo
+- [x] Classical-CV analysis: GrabCut mask/saliency, dominant colours, lighting hint, texture,
+      horizon, heuristic depth hint
+- [x] Layered editable compositions + history; fusion: alpha blend modes, Laplacian-pyramid
+      multiband, Poisson seamless cloning, Reinhard colour transfer, procedural completion
+- [x] Raster target renderer feeding the unchanged Gaussian blob painter; speed presets
+      fast (≈7–13 s) / balanced / high
+- [x] Separate A/B/C evaluation + MCP tools (36 total) + tests + docs + ADR-008
+- [x] Experiments via MCP with real CC BY 2.0 references: fishing boat (4 refs) and portrait (1 ref)
 
 ### v0.4 — gradient-descent blob painter (primary path)
 - [x] ADR-007: blob painter from LLM instructions (no photo) becomes the primary generation path

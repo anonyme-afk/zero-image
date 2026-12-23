@@ -7,6 +7,7 @@ import os
 import secrets
 import threading
 import time as _time
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,8 @@ import numpy as np
 from PIL import Image
 
 from zero_image.jobs.manager import JobManager
+from zero_image.references.store import ReferenceStore
+from zero_image.compose.scene import CompositionStore, apply_operations as apply_comp_ops, new_composition
 from zero_image.visual.renderer import render_scene as run_render
 from zero_image.visual.scene import (SceneError, SceneStore, apply_operations, new_scene,
                                      validate_scene)
@@ -133,6 +136,8 @@ class SceneAPI:
                 except Exception:  # noqa: BLE001
                     setattr(self, attr, {})
         self.jobs = JobManager(max_workers=max_workers)
+        self.references = ReferenceStore(self.output_dir)
+        self.compositions = CompositionStore(self.output_dir)
 
     # ------------------------------------------------------------------ helpers
     def _save_index(self) -> None:
@@ -168,7 +173,15 @@ class SceneAPI:
                              "set_lighting", "set_camera", "render_scene", "inspect_render", "refine_render",
                              "export_image", "get_scene", "get_scene_dsl_reference", "list_scenes", "list_renders",
                              "delete_scene", "get_canvas_reference", "paint_canvas", "paint_blobs",
-                             "generate_blobs", "list_paintings", "get_painting"],
+                             "generate_blobs", "list_paintings", "get_painting", "add_reference", "search_references",
+                             "list_references", "get_reference", "analyze_reference", "create_composition",
+                             "get_composition", "list_compositions", "modify_composition", "render_composition",
+                             "evaluate_composition"],
+            "retrieval_guided_synthesis": {"workflow": "LLM finds references (its own web search) -> add_reference(url/path/base64 + provenance) "
+                                                          "-> analyze_reference -> create_composition/modify_composition -> render_composition "
+                                                          "(target raster: masks, transforms, Poisson, Laplacian pyramids, colour transfer, procedural "
+                                                          "completion) -> paint_blobs/generate_blobs (Gaussian blob painter) -> evaluate_composition",
+                                              "search": "search_references is only an optional fallback for LLMs without web search"},
             "blob_painter": {"method": "gradient descent on Gaussian blobs from noise (clean-room re-implementation "
                                        "of the gradient-descent-for-a-face method: sparse Adam, coarse-to-fine, crops, "
                                        "error-driven densification)", "input": "LLM 2D canvas program (no photo)",
@@ -384,6 +397,96 @@ class SceneAPI:
         return {"status": "refined", "render_id": rid, "source_render_id": render_id, "path": newrec["path"],
                 "mode": md, "refinement": metrics, "diagnostics": newrec["diagnostics"]}
 
+    # ------------------------------------------------------- references & composition
+    def add_reference(self, *, url: str | None = None, path: str | None = None, data_base64: str | None = None,
+                      role: str = "general", query: str = "", title: str = "", author: str = "unknown",
+                      source: str = "llm-supplied", license: str = "unknown", license_url: str = "",
+                      landing_url: str = "", tags: list[str] | None = None) -> dict[str, Any]:
+        """Register a reference supplied by the connected LLM (URL, local path or base64) with provenance."""
+        rec = self.references.add_reference(url=url, path=path, data_base64=data_base64, role=role, query=query,
+                                            title=title, author=author, source=source, license=license,
+                                            license_url=license_url, landing_url=landing_url, tags=tags)
+        return {"status": "registered", **asdict(rec)}
+
+    def search_references(self, query: str, role: str = "general", limit: int = 3, source: str = "openverse") -> dict[str, Any]:
+        """Optional fallback search (Openverse / Wikimedia) for LLMs without their own web search."""
+        items = self.references.search_and_download(query, role=role, limit=limit, source=source)
+        return {"status": "found", "count": len(items), "references": items}
+
+    def list_references(self) -> dict[str, Any]:
+        items = self.references.list()
+        return {"count": len(items), "references": items}
+
+    def get_reference(self, ref_id: str) -> dict[str, Any]:
+        rec = self.references.get(ref_id)
+        d = {"status": "ok", **asdict(rec)}
+        d["exists"] = Path(rec.path).exists()
+        return d
+
+    def analyze_reference(self, ref_id: str) -> dict[str, Any]:
+        """Classical-CV analysis of a reference: mask, colours, lighting, texture, horizon, depth hint."""
+        from zero_image.references.analyze import analyze_image
+        rec = self.references.get(ref_id)
+        mask_path = self.references.root / f"{ref_id}_mask.png"
+        analysis = analyze_image(rec.path, save_mask_path=mask_path)
+        return {"status": "analyzed", "ref_id": ref_id, "role": rec.role, "width": rec.width, "height": rec.height,
+                "analysis": analysis}
+
+    def create_composition(self, composition: dict[str, Any], name: str | None = None) -> dict[str, Any]:
+        data = dict(composition or {})
+        if name:
+            data["name"] = name
+        comp = new_composition(data, asset_ids=set(self.references.records.keys()))
+        self.compositions.save(comp)
+        return {"status": "created", **self._comp_summary(comp)}
+
+    def _comp_summary(self, comp: dict[str, Any]) -> dict[str, Any]:
+        return {"composition_id": comp["composition_id"], "name": comp.get("name", ""), "width": comp["width"],
+                "height": comp["height"], "layers": [l["id"] for l in comp.get("layers", [])],
+                "procedural": [p.get("type") for p in comp.get("procedural", [])],
+                "history_length": len(comp.get("history", []))}
+
+    def get_composition(self, composition_id: str) -> dict[str, Any]:
+        return self.compositions.get(composition_id)
+
+    def list_compositions(self) -> dict[str, Any]:
+        return {"compositions": self.compositions.list()}
+
+    def modify_composition(self, composition_id: str, operations: list[dict[str, Any]]) -> dict[str, Any]:
+        comp = self.compositions.get(composition_id)
+        new = apply_comp_ops(comp, operations, asset_ids=set(self.references.records.keys()))
+        self.compositions.save(new)
+        return {"status": "modified", "operations_applied": len(operations), **self._comp_summary(new)}
+
+    def render_composition(self, composition_id: str, width: int | None = None, height: int | None = None) -> dict[str, Any]:
+        """Render the composition to a raster target stored in the targets store (usable by paint_blobs)."""
+        from zero_image.compose.render import render_composition
+        comp = self.compositions.get(composition_id)
+        if width or height:
+            comp = dict(comp)
+            comp["width"] = int(width or comp["width"]); comp["height"] = int(height or comp["height"])
+        img, diag = render_composition(comp, self.references)
+        tid = "target_" + secrets.token_hex(5)
+        path = self.targets_dir / f"{tid}.png"
+        img.save(path)
+        rec = {"target_id": tid, "name": comp.get("name", "composition"), "path": str(path.resolve()),
+               "width": img.width, "height": img.height, "diagnostics": diag, "created_at": _time.time(),
+               "composition_id": composition_id, "kind": "composition_target"}
+        with self._lock:
+            self._targets[tid] = rec
+            self._save_store_index(self.targets_index, self._targets)
+        return {"status": "rendered", **rec}
+
+    def evaluate_composition(self, target_id: str) -> dict[str, Any]:
+        """Stage-B heuristic evaluation of a rendered composition target."""
+        from zero_image.evaluation import evaluate_composition
+        rec = self._targets.get(target_id)
+        if rec is None:
+            raise SceneError(f"unknown target id {target_id!r}")
+        diag = rec.get("diagnostics") or {}
+        return {"target_id": target_id, "composition_id": rec.get("composition_id"),
+                "B_composition_quality": evaluate_composition(diag), "diagnostics": diag}
+
     # ------------------------------------------------------------------ blob painter
     def _save_store_index(self, path: Path, data: dict[str, Any]) -> None:
         tmp = path.with_suffix(".tmp")
@@ -462,13 +565,33 @@ class SceneAPI:
             raise SceneError(f"image file missing for {source_id!r}: {p}")
         return Image.open(p).convert("RGB"), rec
 
+    PAINT_PRESETS = {
+        "fast": {"steps": 80, "n_initial": 200, "n_max": 900, "max_side": 128},
+        "balanced": {"steps": 140, "n_initial": 250, "n_max": 1500, "max_side": 128},
+        "high": {"steps": 240, "n_initial": 300, "n_max": 3200, "max_side": 176},
+    }
+
     def paint_blobs(self, source_id: str, *, steps: int = 200, n_initial: int = 300, n_max: int = 2500,
                     seed: int = 7, width: int | None = None, height: int | None = None,
-                    max_seconds: float | None = None, quick: bool = False, snapshots: bool = True) -> dict[str, Any]:
-        """Learn a stored target/render with Gaussian blobs from noise by gradient descent."""
+                    max_seconds: float | None = None, quick: bool = False, snapshots: bool = True,
+                    quality: str | None = None) -> dict[str, Any]:
+        """Learn a stored target/render with Gaussian blobs from noise by gradient descent.
+
+        quality: optional speed preset — "fast" (~5-10 s on CPU, 128 px, 80 steps, 200->900 blobs),
+        "balanced" (~25-35 s, 128 px, 140 steps, 250->1500 blobs), "high" (~2 min, 176 px, 240 steps).
+        """
         from zero_image.paint.blobs import (BlobPaintConfig, compare_sheet, default_snapshot_steps, paint_target,
                                             save_filmstrip)
         img, src_rec = self._source_image(source_id)
+        if quality:
+            q = quality.lower()
+            if q not in self.PAINT_PRESETS:
+                raise SceneError("quality must be one of: fast, balanced, high")
+            pre = self.PAINT_PRESETS[q]
+            steps, n_initial, n_max = pre["steps"], pre["n_initial"], pre["n_max"]
+            if not (width and height) and max(img.size) > pre["max_side"]:
+                sc = pre["max_side"] / max(img.size)
+                img = img.resize((max(16, int(round(img.width * sc))), max(16, int(round(img.height * sc)))), Image.LANCZOS)
         if width and height:
             img = img.resize((int(width), int(height)), Image.LANCZOS)
         steps = max(5, min(4000, int(steps)))
@@ -504,11 +627,11 @@ class SceneAPI:
 
     def generate_blobs(self, code: str, *, steps: int = 200, n_initial: int = 300, n_max: int = 2500, seed: int = 7,
                        width: int | None = None, height: int | None = None, max_seconds: float | None = None,
-                       quick: bool = False, name: str | None = None) -> dict[str, Any]:
+                       quick: bool = False, name: str | None = None, quality: str | None = None) -> dict[str, Any]:
         """Canvas program -> target raster -> gradient-descent blob painting (one call)."""
         tgt = self.run_canvas_program(code, name=name)
         out = self.paint_blobs(tgt["target_id"], steps=steps, n_initial=n_initial, n_max=n_max, seed=seed,
-                               width=width, height=height, max_seconds=max_seconds, quick=quick)
+                               width=width, height=height, max_seconds=max_seconds, quick=quick, quality=quality)
         out["target_id"] = tgt["target_id"]
         out["target_path"] = tgt["path"]
         out["target_diagnostics"] = tgt["diagnostics"]

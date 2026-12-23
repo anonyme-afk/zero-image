@@ -270,3 +270,56 @@ blob painting. Driven through the real MCP server (`scripts/run_blob_paint_tests
 * CPU budget observed: ~0.4 s/step at 160 px with ~2 000 blobs. The upstream demo (50 400 blobs,
   3 540 steps, 1200 px) requires GPU-class hardware; the same code path scales with the
   `steps`, `n_initial`, `n_max` parameters.
+
+
+---
+
+## 9. v0.5 — Retrieval-guided visual synthesis (LLM-supplied references -> fusion -> blob painting)
+
+Real CC BY 2.0 references found by the LLM (Openverse/Flickr), supplied via `add_reference` with
+provenance; composition, target rendering, blob painting and evaluation driven through the real MCP
+server (stdio). Reports with attribution: `docs/benchmarks/reference_test_boat_report.json`,
+`docs/benchmarks/reference_test_portrait_report.json`. Images (local, git-ignored):
+`outputs/reference_tests/{boat,portrait}/`.
+
+### 9.1 Fishing boat at sunset — 4 references
+
+References: *Fishing Boat - 'Sea Quest'* (Dave Hamster, CC BY 2.0); *casablanca-Ocean waves and
+fishing boys* (ustung, CC BY 2.0); *Sunset, sky clouds.* (wwward0, CC BY 2.0); *Wood Planks texture*
+(Mary Vican, CC BY 2.0).
+
+| Stage | Measure | Value |
+|---|---|---|
+| A references | resolution / sharpness / texture scores (0-1) | boat 0.85 / 0.95 / 0.43; ocean 0.82 / 0.87 / 0.66; sky 0.85 / 0.86 / 0.69; wood 0.85 / 1.00 / 1.00; all licences known |
+| B composition | 384x216, 4 layers (sky, ocean multiband, boat GrabCut 2.7 % coverage, wood pier 3.5 %), haze/glow/reflection/vignette/grain/grade | render 1.01 s; std luminance 0.178, edge density 0.0525, colourfulness 0.188, heuristic 1.0 |
+| C fast | 128x72, 80 steps, 900 blobs | 13.35 s, PSNR 21.59 dB, SSIM 0.608 |
+| C balanced | 128x72, 140 steps, 1 500 blobs | 47.47 s, PSNR 26.97 dB, SSIM 0.877 |
+
+### 9.2 Portrait — 1 reference
+
+Reference: *Smiling portrait* (Capture The Uncapturable, CC BY 2.0; monochrome photo).
+
+| Stage | Measure | Value |
+|---|---|---|
+| A reference | resolution / sharpness / texture | 0.85 / 0.70 / 0.57; licence known |
+| B composition | 320x400, soft-edged photo medallion (51.8 % coverage) over studio gradient + glow/vignette/grain/grade | render 0.61 s; std luminance 0.230, edge 0.0384, colourfulness 0.038 (monochrome source, colour_ok=false), heuristic 0.75 |
+| C fast | 102x128, 80 steps, 900 blobs | 16.81 s, PSNR 22.16 dB, SSIM 0.717 |
+| C balanced | 102x128, 140 steps, 1 500 blobs | 51.51 s, PSNR 30.37 dB, SSIM 0.939 |
+
+### 9.3 Speed measurements (dev CPU)
+
+| Operation | Time |
+|---|---|
+| reference analysis (256 px, GrabCut 3 iters) | 1.1-1.9 s |
+| composition render (384x216, 4 layers + 6 procedural steps) | 0.9-1.0 s |
+| blob painter fast (128 px, 80 steps, 900 blobs) | 7.7-16.8 s (depends on aspect) |
+| blob painter balanced (128 px, 140 steps, 1 500 blobs) | 17.9-51.5 s |
+| image search | performed by the LLM, not counted |
+
+### 9.4 Honest interpretation
+
+* Stage C is fidelity only: the blobs reproduce the target; it does not validate the composition.
+* GrabCut masks are imperfect (the boat occupies only 2.7 % of the canvas; the first portrait
+  attempt kept a partial face -> switched to a soft-edged medallion of the whole photo).
+* B metrics are heuristics; the target and paintings still require visual inspection.
+* No learned depth/view morphing; fusion is 2D and cannot invent unseen geometry.
