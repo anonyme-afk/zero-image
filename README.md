@@ -1,118 +1,63 @@
 # ZERO-IMAGE
 
-**An independent, from-scratch text-to-image engine + MCP server.**
-Prompt in → ZERO-IMAGE invents a raster image with its own models and its own differentiable
-Gaussian rasteriser. No external image API, no pretrained image-generation weights, no SVG
-templates.
+**A model-agnostic visual construction and 3D rendering engine controlled by any LLM through MCP.**
 
-> **Honest status (measured, see [`docs/benchmarks/BENCHMARKS.md`](docs/benchmarks/BENCHMARKS.md)).**
-> * **Software:** complete — differentiable Gaussian rasteriser, Gaussian-splat autoencoder,
->   from-scratch text encoder + latent DiT, DDIM sampling, splat refinement, Mode A
->   reconstruction, job/asset layer, MCP server; 25 tests pass.
-> * **Training:** real runs from random initialisation on a CPU-only machine
->   (2 cores / 4 threads, no AVX, 8 GB RAM, no GPU), COCO val2017 subset (5 000 images, 64×64):
->   autoencoder 800 steps (validation PSNR 18.67 dB / SSIM 0.563), latent diffusion 450 steps.
-> * **Image generation:** validated end-to-end (prompt → new raster PNG through the MCP server).
->   **However the model is undertrained:** the 450-step denoiser produces coarse, varied raster
->   textures whose composition does **not** yet follow the prompt (the 10 required test prompts
->   yield near-identical global statistics; objects are not recognisable). This is a
->   compute/data-scale limitation, quantified in
->   [`docs/research/ARCHITECTURE_DECISION.md`](docs/research/ARCHITECTURE_DECISION.md) §5 (Q6/Q8).
->   Photorealistic quality is **not claimed**.
+> The connected LLM is the creative brain. ZERO-IMAGE is the visual engine. MCP is the bridge.
+
+You (an AI agent) receive a natural-language request, reason about the image, design the scene,
+and send it to ZERO-IMAGE through the Model Context Protocol — as a declarative **scene JSON DSL**
+or as a **sandboxed Python scene program** you write yourself. ZERO-IMAGE builds the meshes,
+materials, procedural textures, lights, procedural sky/clouds and a displaced ocean, rasterises a
+z-buffered G-buffer in numpy, and returns a **real raster PNG** plus measurable diagnostics.
+Inspect it, modify the persistent scene, render again, refine and export.
+
+No external image-generation API. No pretrained image-generation weights. No SVG, no CSS, no
+hard-coded demonstration image. Every pixel is computed by the renderer in this repository.
 
 ---
 
-## Architecture — Gaussian-Latent Diffusion (GLD)
+## What it can do
 
-```
-prompt ─► tokenizer (word + char-trigram hash for OOV)
-       ─► text encoder (from scratch, 2 transformer blocks)
-       ─► condition c
-noise z_T ~ N(0,I) ─► DDIM sampling, latent DiT (64 tokens, 4 blocks, adaLN-Zero)
-                   ─► latent grid z_0  (8×8 cells × 32 dims)
-                   ─► splat decoder (learned, trained through the rasteriser)
-                   ─► 256 Gaussian primitives (pos, σx, σy, rot, RGB, opacity)
-                   ─► OUR differentiable Gaussian rasteriser  ─► 64×64 coarse raster
-                   ─► SPLAT REFINEMENT (no reference image):
-                        sparse Adam · coarse-to-fine · random crops · error-driven
-                        densification · L1+SSIM+gradient objectives
-                   ─► final raster PNG/JPEG/WebP
-```
+* **General-purpose geometry** — parametric generators: `box`, `sphere`, `ellipsoid`, `cylinder`,
+  `cone`, `torus`, `plane`, `disc`, `heightfield`, `lathe` (revolved profiles), `loft` (skinned
+  rings → hulls, fuselages), `tube` (ropes, rails, rods, cables), `extrude` (ear-clipped polygons),
+  custom `mesh` (vertices/faces). Objects can be positioned, rotated (Euler XYZ), scaled, and
+  combined freely (up to 600 objects per scene).
+* **Materials & procedural textures** — albedo, roughness, metallic, emission, opacity, bump, tint,
+  and procedural textures (`wood`, `planks`, `brick`, `stone`, `metal`, `rust`, `fabric`, `rope`,
+  `terrain`, `noise`) evaluated in world/UV space.
+* **Lighting & atmosphere** — directional lights (with shadow maps + PCF), point lights,
+  hemispheric ambient, fog, procedural sky gradient with sun disc, glow, halo and fBm clouds,
+  exposure control.
+* **Ocean** — 3D wave-displaced water surface, analytic wave normals, Fresnel, planar mirror
+  reflection pass (re-rendered scene), sun glitter, foam on crests/steep slopes, atmospheric fog.
+* **Post-processing** — bloom, ACES filmic tonemapping, sRGB, saturation, contrast, unsharp mask,
+  vignette, grain.
+* **Iterative loop** — persistent `scene_id`s; `render_scene` returns the PNG + diagnostics
+  (per-object visibility, coverage, bbox, mean depth/luminance, warnings) so even a model without
+  vision can make structured corrections; `modify_scene` / `add_geometry` / `set_material` /
+  `set_lighting` / `set_camera` patch the scene; `refine_render` performs supersampled
+  anti-aliasing (2×/3× re-render + Lanczos) or experimental Gaussian-splat optimisation.
+* **Sandboxed scene programs** — `run_scene_program` executes LLM-written Python (safe builtins +
+  `math` only, no imports / I/O / dunder access) in an isolated subprocess with a 10 s timeout;
+  the program assigns a `scene` dict (loops and helper functions allowed) and can render directly.
 
-1. **Differentiable Gaussian rasteriser** (`src/zero_image/engine/rasterizer.py`) — clean-room
-   PyTorch implementation: anisotropic Gaussians, normalised alpha accumulation
-   (`cov = 1−exp(−Σw)`), size-bucketed local-patch `index_add` scatter (O(ΣP²), not O(N·H·W)),
-   gradients to all 9 parameters per primitive, crop-window rendering.
-2. **Representation learning** (`training/models.py`, `training/trainers.py`) — a
-   **Gaussian-splat autoencoder**: a learned patch codec maps each 8×8 RGB patch → 32-d latent
-   → 4 splats, rendered by our rasteriser; trained locally on patches then fine-tuned globally
-   through the full rasteriser. The same decoder turns sampled latents into primitives.
-3. **Text-conditioned generative model** — a **latent diffusion transformer** (DiT-style,
-   adaLN-Zero conditioning) plus a from-scratch text encoder (word embeddings + character
-   trigram hashing), trained with DDPM (cosine schedule, classifier-free guidance dropout) on
-   `(caption → latent)` pairs; sampled with DDIM.
-4. **Refinement** (`generation/refinement.py`) — the reference-inspired optimisation pipeline:
-   primitives initialised from the coarse generated image, sparse Adam with per-blob step
-   counts, coarse-to-fine schedule (whole frame → random crops), error-driven densification,
-   L1 + SSIM + gradient/high-frequency objectives, sharpen detail targets.
-5. **Mode A reconstruction** (`generation/reconstruction.py`) — reference-guided
-   reconstruction from random primitives (validates the rasteriser/optimiser; not text-to-image).
-6. **Product layer** — job manager (queue, progress, cancellation), asset store (id-indexed,
-   path-safe), high-level API, and an MCP server built on the official Python MCP SDK v2.
-
-### What was studied from the reference repository
-
-[`sirioberati/gradient-descent-for-a-face`](https://github.com/sirioberati/gradient-descent-for-a-face)
-@ `ccabd0b863f5bec6edac05ef5138ea285cc0c90f` (cloned under `research/upstream/` for study).
-It declares **no licence**, so **no code was copied**: the techniques (bucketed patch rasteriser,
-sparse Adam, coarse-to-fine crops, error-driven densification, snapshots/resume) were
-re-implemented clean-room. Details: `docs/research/ARCHITECTURE_DECISION.md` §2.
-
----
-
-## Installation
+## Quick start
 
 ```bash
-# Python 3.11+ ; CPU or CUDA torch
+python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[mcp,dev]"
-# (or install requirements manually: torch numpy pillow opencv-python mcp>=2.0 pytest psutil)
+pytest -q                                           # 65 tests
 ```
 
-### Train the models (from random initialisation)
+Run the MCP server (stdio):
 
 ```bash
-# 1) dataset: COCO val2017 images + captions, preprocessed to 64x64
-python scripts/prepare_coco.py --root datasets/coco        # downloads ~1.1 GB, writes manifest
-# 2) Gaussian-splat autoencoder (patch codec stage + global fine-tune)
-python scripts/train_ae.py --steps 1600 --batch 12 --out experiments/ae
-# 3) tokenizer + text encoder + latent diffusion transformer
-python scripts/train_diffusion.py --steps 1800 --batch 16 --out experiments/ae
-```
-Checkpoints (`ae.pt`, `latent_stats.pt`, `tokenizer.json`, `diffusion.pt`), logs
-(`*_train_log.jsonl`), validation grids and summaries are written to `experiments/ae/`.
-Training is resumable (`--resume`).
-
-### Generate
-
-```python
-from zero_image.api import ZeroImageAPI
-api = ZeroImageAPI(output_dir="outputs", experiment_dir="experiments/ae")
-res = api.generate_image({"prompt": "a photorealistic medieval castle during a thunderstorm",
-                          "width": 512, "height": 512, "quality": "balanced", "seed": 0})
-print(res["status"], res["result"]["asset"]["path"])
+zero-image-mcp                                      # or: python zero_image_mcp/server/zero_image_mcp.py
 ```
 
-```bash
-python scripts/generate.py "a red fox in a snowy forest" --quality balanced --out outputs
-```
-
-### MCP server (Claude Code)
-
-```bash
-zero-image-mcp            # or: python zero_image_mcp/server/zero_image_mcp.py
-```
-
-`~/.claude.json` / `.mcp.json` (see `zero_image_mcp/configuration/claude_code_mcp.json`):
+Register it in any MCP-compatible host (Claude Desktop, Claude Code, GPT/DeepSeek/Qwen agents,
+…) — see `zero_image_mcp/configuration/` for ready-made snippets:
 
 ```json
 {
@@ -120,83 +65,176 @@ zero-image-mcp            # or: python zero_image_mcp/server/zero_image_mcp.py
     "zero-image": {
       "command": "python",
       "args": ["-m", "zero_image.mcp_server"],
-      "env": {
-        "ZERO_IMAGE_MODEL_DIR": "/abs/path/ZERO-IMAGE/experiments/ae",
-        "ZERO_IMAGE_OUTPUT_DIR": "/abs/path/ZERO-IMAGE/outputs",
-        "ZERO_IMAGE_ALLOWED_INPUT_DIRS": "/abs/path/to/your/images"
-      }
+      "env": { "ZERO_IMAGE_OUTPUT_DIR": "/abs/path/ZERO-IMAGE/outputs" }
     }
   }
 }
 ```
 
-Tools: `generate_image`, `edit_image`, `upscale_image`, `refine_image`, `reconstruct_image`,
-`get_generation_status`, `cancel_generation`, `list_generated_images`, `get_engine_status`.
-`generate_image` returns image content + JSON (asset id, path, URI, metadata); long jobs can be
-polled with `wait=false` + `get_generation_status` and cancelled with `cancel_generation`.
+### MCP tools
 
-**No fake fallback:** if the trained model files are missing, tools return an explicit error
-and `get_engine_status` reports `available: false` with the missing files.
+| Tool | Purpose |
+|---|---|
+| `get_engine_status` | capabilities, renderer features, scenes/renders counts |
+| `get_scene_dsl_reference` | machine-readable reference of the whole scene DSL (generators, materials, lights, water, post, operations) |
+| `build_scene` | create a persistent scene from a scene JSON |
+| `run_scene_program` | execute a sandboxed LLM-written Python scene program → persistent scene (+ optional render) |
+| `get_scene` / `list_scenes` / `delete_scene` | inspect / manage persistent scenes |
+| `modify_scene` | apply patch operations (`add_object`, `remove_object`, `set_object`, `set_material`, `set_camera`, `set_lighting`, `set_environment`, `set_water`, `set_post`, `set_render`) |
+| `add_geometry` / `set_material` / `set_lighting` / `set_camera` | focused scene edits |
+| `render_scene` | render to PNG (quality `draft`/`standard`/`high`, up to 1536 px) and return image content + diagnostics |
+| `inspect_render` | return a stored render image + diagnostics |
+| `refine_render` | supersampled anti-aliasing (default) or experimental splat optimisation |
+| `export_image` | export to PNG / JPEG / WebP |
+| `list_renders` / `get_generation_status` / `cancel_generation` | render history, status, job control |
+
+Tools return standard MCP content: a JSON text block plus an `image/png` content block.
+
+### Example: a scene program (LLM-authored)
+
+`examples/scene_programs/fishing_boat_sunset.py` builds a complete wooden fishing boat (lofted
+hull from 18 sections, deck, gunwales, stem post, railings, wheelhouse with windows/door/roof
+rack/exhaust/antenna, mast, boom, rigging, crates, barrels, winch, net pile, life ring, fenders,
+three fishing rods with lines into the water), a displaced ocean with foam and reflections, a
+sunset sky with clouds and sun, warm key light + cool fill + cabin lamp.
+
+```python
+# executed by the engine in a sandbox (math + safe builtins only)
+sections = []
+for i in range(18):
+    ...
+scene = {"name": "wooden fishing boat on rough seas at sunset", "camera": {...},
+         "materials": {...}, "objects": [...], "water": {"enabled": True, ...}, ...}
+```
+
+```python
+from zero_image.api.scene_api import SceneAPI
+api = SceneAPI(output_dir="outputs")
+res = api.run_scene_program(open("examples/scene_programs/fishing_boat_sunset.py").read(),
+                            render=True, width=768, height=432)
+print(res["path"], res["diagnostics"]["mean_luminance"])
+```
+
+End-to-end acceptance through the real MCP server (stdio client → tools → PNG):
+
+```bash
+python scripts/run_boat_acceptance.py          # ~77 s on the dev CPU
+```
+
+It runs `run_scene_program(render=True)` → `inspect_render` → `modify_scene` (water/lighting/post)
+→ `render_scene` → `refine_render(high)` (2× SSAA) → `export_image` and writes
+`outputs/acceptance/fishing_boat/` (`01_first_render.png`, `02_refined_render.png`,
+`03_refined_aa.png`, `comparison_sheet.png`, `report.json`).
 
 ---
 
-## Features
+## Architecture
 
-| Feature | Implementation |
+```
+        ┌────────────────────────── external LLM (any provider) ──────────────────────────┐
+        │  understands the request · plans composition · writes scene JSON or a Python     │
+        │  scene program · inspects PNG + diagnostics · sends modifications              │
+        └───────────────────────────────────┬──────────────────────────────────────────────┘
+                                            │  MCP (stdio, official Python SDK v2)
+        ┌───────────────────────────────────▼──────────────────────────────────────────────┐
+        │  zero_image.mcp_server  →  SceneAPI  →  SceneStore (persistent scene_<id>.json)  │
+        └───────────────────────────────────┬──────────────────────────────────────────────┘
+                                            │
+   scene JSON / scene program ─► validate_scene (DSL schema, limits, defaults)
+                                            │
+        ┌───────────────────────────────────▼──────────────────────────────────────────────┐
+        │ visual/  meshgen (14 generators) → build_geometry (world transforms, normals)    │
+        │   renderer: G-buffer rasteriser (near-plane clipping in camera space, z-buffer,   │
+        │   perspective-correct attributes) · shadow map (PCF) · planar reflection pass ·   │
+        │   PBR-ish shading + procedural textures · procedural sky/clouds · water shading   │
+        │   (wave normals, Fresnel, reflection distortion, sun glints, foam) · ACES post    │
+        └───────────────────────────────────┬──────────────────────────────────────────────┘
+                                            │
+                               PNG (real raster pixels) + diagnostics
+```
+
+Key source files:
+
+| Path | Role |
 |---|---|
-| Text-to-image | learned latent diffusion → splat decoder → rasteriser → refinement |
-| Quality tiers | `draft` (no refinement, coarse 64→up), `fast`, `balanced`, `high`, `ultra` (more refinement steps/splats) |
-| Seed / dimensions / aspect ratio / format | validated; PNG, JPEG, WebP |
-| Style guidance | appended to prompt conditioning |
-| `negative_prompt` | **not supported** (explicit error, not silently ignored) |
-| Image-to-image | photometric edits only (darker/night, warmer, cooler, B&W, sepia, vibrant, pastel, contrast, blur, sharpen, invert; optional mask). Semantic object edits are **not** available (explicit error). |
-| Upscaling | splat-optimisation super-resolution (optimisation-based SR, not a relabelled resize); `draft` = Lanczos |
-| Refinement | splat refinement optimiser |
-| Reference reconstruction | Mode A from random primitives |
-| Jobs | background queue, progress, cancellation, concurrency limit |
-| Assets | id-indexed store, path-traversal safe, metadata |
+| `src/zero_image/visual/mathutil.py` | vectors, rotations, look-at, sRGB/linear, value noise, fBm |
+| `src/zero_image/visual/meshgen.py` | 14 parametric mesh generators + ear-clipping triangulation |
+| `src/zero_image/visual/scene.py` | scene DSL defaults, validation, patch operations, persistent `SceneStore` |
+| `src/zero_image/visual/renderer.py` | software rasteriser, shadows, reflections, shading, sky, water, post, diagnostics |
+| `src/zero_image/visual/program.py` | sandboxed scene-program execution (AST checks, restricted builtins, subprocess timeout) |
+| `src/zero_image/api/scene_api.py` | high-level `SceneAPI` + `dsl_reference()` |
+| `src/zero_image/mcp_server.py` | MCP tools (official SDK v2 `MCPServer`, `structured_output=False`) |
+
+More detail: [`docs/architecture/VISUAL_ENGINE.md`](docs/architecture/VISUAL_ENGINE.md),
+[`docs/research/adr/ADR-006-visual-construction-engine.md`](docs/research/adr/ADR-006-visual-construction-engine.md).
+
+## Honest status
+
+* **Software:** complete and tested (65 tests: unit, integration, MCP e2e over stdio).
+* **Renderer:** CPU software rasteriser (numpy). 768×432 with ~34 k triangles and 120×120 ocean
+  renders in ~12 s on the dev machine; 2× SSAA refinement ≈ 50 s.
+* **Acceptance scene:** the fishing-boat sunset scene is built by a 200-line scene program and
+  rendered through the MCP loop. Its diagnostics are reported honestly in
+  [`docs/benchmarks/BENCHMARKS.md`](docs/benchmarks/BENCHMARKS.md).
+* **What this is / is not:** it is a real 3D construction-and-rendering engine driven by an LLM's
+  own visual programming — not a text-to-image diffusion model. It produces structured, lit,
+  material-shaded 3D renders with water, sky, shadows and reflections; it is **not** a photoreal
+  path tracer and does not claim photographic realism. Quality depends on the scene the LLM
+  writes. No external image API or pretrained generator is involved.
+* **Not a fishing-boat template:** nothing in the engine knows about boats. The boat lives only in
+  `examples/scene_programs/fishing_boat_sunset.py`; the same tools build castles, interiors,
+  vehicles, landscapes, etc.
+
+### Preserved earlier work (experimental, not on the default path)
+
+The v0.2 Gaussian-Latent Diffusion stack is kept in the repository as optional/experimental code:
+clean-room differentiable 2D Gaussian rasteriser (`engine/`, gradients verified by finite
+differences), Gaussian-splat autoencoder, text encoder, latent DiT, DDPM/DDIM, Mode A
+reconstruction, and splat refinement (`generation/`, `training/`, `optimization/`,
+`experiments/ae/` checkpoints, `datasets/coco/`). Its 450-step CPU-trained diffusion model
+produced coarse abstract textures that did not follow prompts; it is **not** the primary
+generation workflow. `refine_render(mode="splat")` still exposes the splat optimiser, and
+`scripts/train_ae.py`, `scripts/train_diffusion.py`, `scripts/generate.py` still work with the
+old API (`zero_image.api.ZeroImageAPI`).
 
 ## Repository layout
 
 ```
 src/zero_image/
-  engine/        rasterizer.py · gaussian_model.py · config.py · errors.py
-  optimization/  adam_optimizer.py · losses.py · multiscale.py · densification.py
-  generation/    text_to_image.py · reconstruction.py · refinement.py
-  training/      dataset.py · tokenizer.py · models.py · trainers.py
-  assets/ jobs/ api/ mcp_server.py
-zero_image_mcp/  server launcher + Claude Code configuration examples
-scripts/         prepare_coco.py · train_ae.py · train_diffusion.py · generate.py · inspect_image.py
-tests/           unit · integration · e2e
-experiments/ae/  checkpoints, logs, validation grids (not committed except small artefacts)
-docs/            research (ARCHITECTURE_DECISION.md, ADRs) · benchmarks · installation · development
-research/        upstream clone (git-ignored) · legacy_procedural/ (retired v1 engine, not imported)
+  visual/        mathutil.py · meshgen.py · scene.py · renderer.py · program.py   ← main engine
+  api/           scene_api.py (SceneAPI, dsl_reference) · pipeline.py (experimental diffusion API)
+  mcp_server.py  MCP tools (official SDK v2)
+  engine/ optimization/ generation/ training/ assets/ jobs/                        ← preserved GLD stack
+examples/scene_programs/fishing_boat_sunset.py
+scripts/         run_boat_acceptance.py · smoke_mcp.py · generate.py · train_*.py · hw_bench.py · inspect_image.py
+tests/           unit (incl. test_visual_engine.py) · integration · e2e (MCP stdio)
+docs/            architecture/ · research/adr/ · benchmarks/ · installation/ · development/
+zero_image_mcp/  server launcher + MCP client configuration examples
+experiments/ae/  GLD checkpoints, logs, validation grids
+outputs/         acceptance renders and reports (generated)
+research/        upstream clone (study only) · legacy_procedural/ (retired v1 engine)
+```
+
+## Development
+
+```bash
+pytest tests/unit tests/integration -q
+pytest tests/e2e -q                      # spawns the MCP server over stdio
+python scripts/run_boat_acceptance.py    # full MCP acceptance loop
+python scripts/inspect_image.py image.png
 ```
 
 ## Documentation
 
-* [Architecture decision (candidate comparison, 8 critical questions, hardware audit)](docs/research/ARCHITECTURE_DECISION.md)
-* [ADRs](docs/research/adr/) — ADR-005 Gaussian-Latent Diffusion
+* [Visual engine architecture](docs/architecture/VISUAL_ENGINE.md)
+* [ADR-006 — visual construction engine](docs/research/adr/ADR-006-visual-construction-engine.md)
+* [ADRs](docs/research/adr/) · [architecture decision record](docs/research/ARCHITECTURE_DECISION.md)
 * [Benchmarks & evaluation](docs/benchmarks/BENCHMARKS.md)
 * [Installation](docs/installation/INSTALL.md) · [Development](docs/development/DEVELOPMENT.md)
 * [Dataset provenance](datasets/PROVENANCE.md)
 
-## Hardware
-
-Measured development machine: Intel Pentium Silver N6000 (2 cores / 4 threads, SSE4.2 only,
-no AVX), 8 GB RAM (~1 GB free), no CUDA, 7.6 GB free disk. On this machine: full pipeline
-runs; generation `draft` ≈ seconds, `balanced` ≈ 1–3 min. A CUDA GPU is strongly recommended
-for anything beyond small-scale validation; the rasteriser and models are device-agnostic
-PyTorch (`device="cuda"`).
-
-## Tests
-
-```bash
-pytest tests/unit tests/integration -q      # fast
-pytest tests/e2e -q                         # MCP stdio server discovery/status
-```
-
 ## Licence
 
-MIT (see `LICENSE`). Dataset: COCO captions CC BY 4.0, images under per-image Flickr CC
-licences (not redistributed here). Upstream reference: no licence → clean-room only.
+MIT (see `LICENSE`). The upstream reference repository
+[`sirioberati/gradient-descent-for-a-face`](https://github.com/sirioberati/gradient-descent-for-a-face)
+declares no licence; only its techniques were re-implemented clean-room, no code copied.

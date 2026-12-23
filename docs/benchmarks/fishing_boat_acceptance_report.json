@@ -1,0 +1,1605 @@
+{
+ "program": "examples\\scene_programs\\fishing_boat_sunset.py",
+ "width": 768,
+ "height": 432,
+ "steps": [
+  {
+   "step": "run_scene_program",
+   "seconds": 12.77,
+   "scene_id": "scene_9c7894cf23",
+   "render_id": "render_c931349125",
+   "objects": 61,
+   "diagnostics": {
+    "mean_luminance": 0.4943,
+    "std_luminance": 0.2362,
+    "edge_density": 0.0955,
+    "mean_saturation": 0.4634,
+    "clipped_highlights_fraction": 0.0728,
+    "background_fraction": 0.4092,
+    "water_fraction": 0.4764,
+    "objects": [
+     {
+      "id": "hull",
+      "visible_pixels": 13074,
+      "coverage": 0.0394,
+      "bbox": [
+       291,
+       258,
+       586,
+       376
+      ],
+      "mean_depth": 7.706,
+      "mean_luminance": 0.226
+     },
+     {
+      "id": "deck",
+      "visible_pixels": 3407,
+      "coverage": 0.0103,
+      "bbox": [
+       294,
+       229,
+       583,
+       312
+      ],
+      "mean_depth": 9.271,
+      "mean_luminance": 0.423
+     },
+     {
+      "id": "gunwale_l",
+      "visible_pixels": 362,
+      "coverage": 0.0011,
+      "bbox": [
+       299,
+       228,
+       588,
+       297
+      ],
+      "mean_depth": 9.847,
+      "mean_luminance": 0.279
+     },
+     {
+      "id": "gunwale_r",
+      "visible_pixels": 1763,
+      "coverage": 0.0053,
+      "bbox": [
+       289,
+       228,
+       501,
+       318
+      ],
+      "mean_depth": 8.472,
+      "mean_luminance": 0.147
+     },
+     {
+      "id": "keel",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "stem_post",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "post_l_0",
+      "visible_pixels": 91,
+      "coverage": 0.0003,
+      "bbox": [
+       561,
+       250,
+       565,
+       286
+      ],
+      "mean_depth": 8.133,
+      "mean_luminance": 0.186
+     },
+     {
+      "id": "post_l_1",
+      "visible_pixels": 101,
+      "coverage": 0.0003,
+      "bbox": [
+       538,
+       251,
+       541,
+       282
+      ],
+      "mean_depth": 8.549,
+      "mean_luminance": 0.202
+     },
+     {
+      "id": "post_l_2",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "post_l_3",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "post_l_4",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "post_l_5",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "post_l_6",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "post_l_7",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "post_r_0",
+      "visible_pixels": 185,
+      "coverage": 0.0006,
+      "bbox": [
+       470,
+       264,
+       474,
+       306
+      ],
+      "mean_depth": 6.962,
+      "mean_luminance": 0.112
+     },
+     {
+      "id": "post_r_1",
+      "visible_pixels": 153,
+      "coverage": 0.0005,
+      "bbox": [
+       442,
+       265,
+       446,
+       302
+      ],
+      "mean_depth": 7.315,
+      "mean_luminance": 0.117
+     },
+     {
+      "id": "post_r_2",
+      "visible_pixels": 145,
+      "coverage": 0.0004,
+      "bbox": [
+       417,
+       260,
+       420,
+       299
+      ],
+      "mean_depth": 7.664,
+      "mean_luminance": 0.153
+     },
+     {
+      "id": "post_r_3",
+      "visible_pixels": 118,
+      "coverage": 0.0004,
+      "bbox": [
+       395,
+       261,
+       398,
+       295
+      ],
+      "mean_depth": 8.021,
+      "mean_luminance": 0.139
+     },
+     {
+      "id": "post_r_4",
+      "visible_pixels": 97,
+      "coverage": 0.0003,
+      "bbox": [
+       375,
+       258,
+       377,
+       290
+      ],
+      "mean_depth": 8.381,
+      "mean_luminance": 0.17
+     },
+     {
+      "id": "post_r_5",
+      "visible_pixels": 125,
+      "coverage": 0.0004,
+      "bbox": [
+       356,
+       255,
+       359,
+       286
+      ],
+      "mean_depth": 8.747,
+      "mean_luminance": 0.227
+     },
+     {
+      "id": "post_r_6",
+      "visible_pixels": 103,
+      "coverage": 0.0003,
+      "bbox": [
+       339,
+       253,
+       342,
+       282
+      ],
+      "mean_depth": 9.108,
+      "mean_luminance": 0.246
+     },
+     {
+      "id": "post_r_7",
+      "visible_pixels": 85,
+      "coverage": 0.0003,
+      "bbox": [
+       327,
+       249,
+       329,
+       277
+      ],
+      "mean_depth": 9.503,
+      "mean_luminance": 0.271
+     },
+     {
+      "id": "handrail_l",
+      "visible_pixels": 158,
+      "coverage": 0.0005,
+      "bbox": [
+       523,
+       246,
+       564,
+       252
+      ],
+      "mean_depth": 8.494,
+      "mean_luminance": 0.275
+     },
+     {
+      "id": "handrail_r",
+      "visible_pixels": 661,
+      "coverage": 0.002,
+      "bbox": [
+       327,
+       246,
+       473,
+       267
+      ],
+      "mean_depth": 7.952,
+      "mean_luminance": 0.107
+     },
+     {
+      "id": "cabin",
+      "visible_pixels": 6403,
+      "coverage": 0.0193,
+      "bbox": [
+       384,
+       225,
+       522,
+       300
+      ],
+      "mean_depth": 8.094,
+      "mean_luminance": 0.666
+     },
+     {
+      "id": "cabin_base",
+      "visible_pixels": 130,
+      "coverage": 0.0004,
+      "bbox": [
+       382,
+       282,
+       434,
+       297
+      ],
+      "mean_depth": 8.517,
+      "mean_luminance": 0.145
+     },
+     {
+      "id": "cabin_roof",
+      "visible_pixels": 2029,
+      "coverage": 0.0061,
+      "bbox": [
+       373,
+       214,
+       535,
+       234
+      ],
+      "mean_depth": 8.123,
+      "mean_luminance": 0.178
+     },
+     {
+      "id": "win_r",
+      "visible_pixels": 555,
+      "coverage": 0.0017,
+      "bbox": [
+       397,
+       236,
+       422,
+       266
+      ],
+      "mean_depth": 8.341,
+      "mean_luminance": 0.627
+     },
+     {
+      "id": "win_l",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "win_f",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "win_f2",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "door",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "roof_rack",
+      "visible_pixels": 172,
+      "coverage": 0.0005,
+      "bbox": [
+       422,
+       210,
+       479,
+       218
+      ],
+      "mean_depth": 8.407,
+      "mean_luminance": 0.253
+     },
+     {
+      "id": "exhaust",
+      "visible_pixels": 338,
+      "coverage": 0.001,
+      "bbox": [
+       449,
+       187,
+       458,
+       222
+      ],
+      "mean_depth": 7.894,
+      "mean_luminance": 0.163
+     },
+     {
+      "id": "antenna",
+      "visible_pixels": 206,
+      "coverage": 0.0006,
+      "bbox": [
+       491,
+       123,
+       494,
+       214
+      ],
+      "mean_depth": 8.592,
+      "mean_luminance": 0.43
+     },
+     {
+      "id": "lamp_cabin",
+      "visible_pixels": 46,
+      "coverage": 0.0001,
+      "bbox": [
+       410,
+       208,
+       419,
+       214
+      ],
+      "mean_depth": 9.312,
+      "mean_luminance": 0.993
+     },
+     {
+      "id": "mast",
+      "visible_pixels": 1522,
+      "coverage": 0.0046,
+      "bbox": [
+       378,
+       33,
+       386,
+       254
+      ],
+      "mean_depth": 9.978,
+      "mean_luminance": 0.345
+     },
+     {
+      "id": "mast_band",
+      "visible_pixels": 64,
+      "coverage": 0.0002,
+      "bbox": [
+       377,
+       130,
+       387,
+       135
+      ],
+      "mean_depth": 9.93,
+      "mean_luminance": 0.439
+     },
+     {
+      "id": "boom",
+      "visible_pixels": 503,
+      "coverage": 0.0015,
+      "bbox": [
+       382,
+       203,
+       479,
+       217
+      ],
+      "mean_depth": 9.037,
+      "mean_luminance": 0.314
+     },
+     {
+      "id": "mast_lamp",
+      "visible_pixels": 102,
+      "coverage": 0.0003,
+      "bbox": [
+       377,
+       23,
+       387,
+       33
+      ],
+      "mean_depth": 9.768,
+      "mean_luminance": 0.954
+     },
+     {
+      "id": "stay_bow",
+      "visible_pixels": 283,
+      "coverage": 0.0009,
+      "bbox": [
+       298,
+       41,
+       378,
+       228
+      ],
+      "mean_depth": 11.232,
+      "mean_luminance": 0.54
+     },
+     {
+      "id": "stay_stern",
+      "visible_pixels": 600,
+      "coverage": 0.0018,
+      "bbox": [
+       384,
+       36,
+       543,
+       300
+      ],
+      "mean_depth": 8.377,
+      "mean_luminance": 0.504
+     },
+     {
+      "id": "shroud_l",
+      "visible_pixels": 146,
+      "coverage": 0.0004,
+      "bbox": [
+       386,
+       103,
+       412,
+       204
+      ],
+      "mean_depth": 10.218,
+      "mean_luminance": 0.701
+     },
+     {
+      "id": "shroud_r",
+      "visible_pixels": 248,
+      "coverage": 0.0007,
+      "bbox": [
+       343,
+       100,
+       379,
+       271
+      ],
+      "mean_depth": 9.729,
+      "mean_luminance": 0.628
+     },
+     {
+      "id": "crate1",
+      "visible_pixels": 69,
+      "coverage": 0.0002,
+      "bbox": [
+       371,
+       239,
+       377,
+       253
+      ],
+      "mean_depth": 10.787,
+      "mean_luminance": 0.46
+     },
+     {
+      "id": "crate2",
+      "visible_pixels": 276,
+      "coverage": 0.0008,
+      "bbox": [
+       323,
+       244,
+       343,
+       267
+      ],
+      "mean_depth": 10.593,
+      "mean_luminance": 0.495
+     },
+     {
+      "id": "crate3",
+      "visible_pixels": 2,
+      "coverage": 0.0,
+      "bbox": [
+       342,
+       243,
+       343,
+       244
+      ],
+      "mean_depth": 11.554,
+      "mean_luminance": 0.499
+     },
+     {
+      "id": "barrel",
+      "visible_pixels": 893,
+      "coverage": 0.0027,
+      "bbox": [
+       343,
+       236,
+       374,
+       277
+      ],
+      "mean_depth": 9.659,
+      "mean_luminance": 0.354
+     },
+     {
+      "id": "barrel2",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "winch_drum",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "net_pile",
+      "visible_pixels": 89,
+      "coverage": 0.0003,
+      "bbox": [
+       373,
+       259,
+       383,
+       272
+      ],
+      "mean_depth": 10.041,
+      "mean_luminance": 0.321
+     },
+     {
+      "id": "life_ring",
+      "visible_pixels": 625,
+      "coverage": 0.0019,
+      "bbox": [
+       415,
+       250,
+       447,
+       294
+      ],
+      "mean_depth": 7.841,
+      "mean_luminance": 0.297
+     },
+     {
+      "id": "fender_0",
+      "visible_pixels": 346,
+      "coverage": 0.001,
+      "bbox": [
+       351,
+       298,
+       365,
+       326
+      ],
+      "mean_depth": 8.626,
+      "mean_luminance": 0.406
+     },
+     {
+      "id": "fender_1",
+      "visible_pixels": 264,
+      "coverage": 0.0008,
+      "bbox": [
+       312,
+       284,
+       324,
+       308
+      ],
+      "mean_depth": 9.673,
+      "mean_luminance": 0.47
+     },
+     {
+      "id": "fender_2",
+      "visible_pixels": 208,
+      "coverage": 0.0006,
+      "bbox": [
+       292,
+       273,
+       303,
+       295
+      ],
+      "mean_depth": 10.644,
+      "mean_luminance": 0.468
+     },
+     {
+      "id": "rod_0",
+      "visible_pixels": 246,
+      "coverage": 0.0007,
+      "bbox": [
+       555,
+       232,
+       641,
+       287
+      ],
+      "mean_depth": 7.314,
+      "mean_luminance": 0.197
+     },
+     {
+      "id": "line_0",
+      "visible_pixels": 138,
+      "coverage": 0.0004,
+      "bbox": [
+       641,
+       233,
+       649,
+       385
+      ],
+      "mean_depth": 6.935,
+      "mean_luminance": 0.49
+     },
+     {
+      "id": "rod_1",
+      "visible_pixels": 306,
+      "coverage": 0.0009,
+      "bbox": [
+       531,
+       227,
+       622,
+       292
+      ],
+      "mean_depth": 6.818,
+      "mean_luminance": 0.134
+     },
+     {
+      "id": "line_1",
+      "visible_pixels": 159,
+      "coverage": 0.0005,
+      "bbox": [
+       622,
+       228,
+       630,
+       393
+      ],
+      "mean_depth": 6.333,
+      "mean_luminance": 0.516
+     },
+     {
+      "id": "rod_2",
+      "visible_pixels": 231,
+      "coverage": 0.0007,
+      "bbox": [
+       504,
+       247,
+       563,
+       298
+      ],
+      "mean_depth": 6.545,
+      "mean_luminance": 0.129
+     },
+     {
+      "id": "line_2",
+      "visible_pixels": 145,
+      "coverage": 0.0004,
+      "bbox": [
+       563,
+       249,
+       572,
+       402
+      ],
+      "mean_depth": 6.085,
+      "mean_luminance": 0.441
+     }
+    ],
+    "warnings": [
+     "object 'keel' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'stem_post' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'post_l_2' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'post_l_3' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'post_l_4' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'post_l_5' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'post_l_6' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'post_l_7' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'win_l' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'win_f' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'win_f2' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'door' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'barrel2' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'winch_drum' is not visible in the frame (occluded, out of view, or too small)"
+    ],
+    "render_seconds": 11.49,
+    "lights": 3,
+    "materials": 13,
+    "scene_stats": {
+     "objects": 61,
+     "triangles": 33780
+    },
+    "resolution": [
+     768,
+     432
+    ]
+   },
+   "image": "outputs\\acceptance\\fishing_boat\\01_first_render.png"
+  },
+  {
+   "step": "modify_scene + render_scene",
+   "seconds": 12.64,
+   "operations": [
+    {
+     "op": "set_water",
+     "props": {
+      "wave_height": 0.31,
+      "wave_length": 5.6,
+      "foam": 0.72,
+      "reflection": 0.62
+     }
+    },
+    {
+     "op": "set_lighting",
+     "environment": {
+      "exposure": 1.06,
+      "ambient": 0.5
+     }
+    },
+    {
+     "op": "set_post",
+     "props": {
+      "contrast": 1.12,
+      "saturation": 1.06,
+      "bloom": 0.3
+     }
+    }
+   ],
+   "render_id": "render_7a4e578b56",
+   "diagnostics": {
+    "mean_luminance": 0.504,
+    "std_luminance": 0.2442,
+    "edge_density": 0.0975,
+    "mean_saturation": 0.4495,
+    "clipped_highlights_fraction": 0.0753,
+    "background_fraction": 0.409,
+    "water_fraction": 0.4774,
+    "objects": [
+     {
+      "id": "hull",
+      "visible_pixels": 12788,
+      "coverage": 0.0385,
+      "bbox": [
+       291,
+       258,
+       586,
+       374
+      ],
+      "mean_depth": 7.704,
+      "mean_luminance": 0.226
+     },
+     {
+      "id": "deck",
+      "visible_pixels": 3407,
+      "coverage": 0.0103,
+      "bbox": [
+       294,
+       229,
+       583,
+       312
+      ],
+      "mean_depth": 9.271,
+      "mean_luminance": 0.429
+     },
+     {
+      "id": "gunwale_l",
+      "visible_pixels": 362,
+      "coverage": 0.0011,
+      "bbox": [
+       299,
+       228,
+       588,
+       297
+      ],
+      "mean_depth": 9.847,
+      "mean_luminance": 0.279
+     },
+     {
+      "id": "gunwale_r",
+      "visible_pixels": 1763,
+      "coverage": 0.0053,
+      "bbox": [
+       289,
+       228,
+       501,
+       318
+      ],
+      "mean_depth": 8.472,
+      "mean_luminance": 0.138
+     },
+     {
+      "id": "keel",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "stem_post",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "post_l_0",
+      "visible_pixels": 91,
+      "coverage": 0.0003,
+      "bbox": [
+       561,
+       250,
+       565,
+       286
+      ],
+      "mean_depth": 8.133,
+      "mean_luminance": 0.182
+     },
+     {
+      "id": "post_l_1",
+      "visible_pixels": 101,
+      "coverage": 0.0003,
+      "bbox": [
+       538,
+       251,
+       541,
+       282
+      ],
+      "mean_depth": 8.549,
+      "mean_luminance": 0.2
+     },
+     {
+      "id": "post_l_2",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "post_l_3",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "post_l_4",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "post_l_5",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "post_l_6",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "post_l_7",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "post_r_0",
+      "visible_pixels": 185,
+      "coverage": 0.0006,
+      "bbox": [
+       470,
+       264,
+       474,
+       306
+      ],
+      "mean_depth": 6.962,
+      "mean_luminance": 0.105
+     },
+     {
+      "id": "post_r_1",
+      "visible_pixels": 153,
+      "coverage": 0.0005,
+      "bbox": [
+       442,
+       265,
+       446,
+       302
+      ],
+      "mean_depth": 7.315,
+      "mean_luminance": 0.109
+     },
+     {
+      "id": "post_r_2",
+      "visible_pixels": 145,
+      "coverage": 0.0004,
+      "bbox": [
+       417,
+       260,
+       420,
+       299
+      ],
+      "mean_depth": 7.664,
+      "mean_luminance": 0.145
+     },
+     {
+      "id": "post_r_3",
+      "visible_pixels": 118,
+      "coverage": 0.0004,
+      "bbox": [
+       395,
+       261,
+       398,
+       295
+      ],
+      "mean_depth": 8.021,
+      "mean_luminance": 0.132
+     },
+     {
+      "id": "post_r_4",
+      "visible_pixels": 97,
+      "coverage": 0.0003,
+      "bbox": [
+       375,
+       258,
+       377,
+       290
+      ],
+      "mean_depth": 8.381,
+      "mean_luminance": 0.164
+     },
+     {
+      "id": "post_r_5",
+      "visible_pixels": 125,
+      "coverage": 0.0004,
+      "bbox": [
+       356,
+       255,
+       359,
+       286
+      ],
+      "mean_depth": 8.747,
+      "mean_luminance": 0.224
+     },
+     {
+      "id": "post_r_6",
+      "visible_pixels": 103,
+      "coverage": 0.0003,
+      "bbox": [
+       339,
+       253,
+       342,
+       282
+      ],
+      "mean_depth": 9.108,
+      "mean_luminance": 0.246
+     },
+     {
+      "id": "post_r_7",
+      "visible_pixels": 85,
+      "coverage": 0.0003,
+      "bbox": [
+       327,
+       249,
+       329,
+       277
+      ],
+      "mean_depth": 9.503,
+      "mean_luminance": 0.271
+     },
+     {
+      "id": "handrail_l",
+      "visible_pixels": 158,
+      "coverage": 0.0005,
+      "bbox": [
+       523,
+       246,
+       564,
+       252
+      ],
+      "mean_depth": 8.494,
+      "mean_luminance": 0.275
+     },
+     {
+      "id": "handrail_r",
+      "visible_pixels": 661,
+      "coverage": 0.002,
+      "bbox": [
+       327,
+       246,
+       473,
+       267
+      ],
+      "mean_depth": 7.952,
+      "mean_luminance": 0.099
+     },
+     {
+      "id": "cabin",
+      "visible_pixels": 6403,
+      "coverage": 0.0193,
+      "bbox": [
+       384,
+       225,
+       522,
+       300
+      ],
+      "mean_depth": 8.094,
+      "mean_luminance": 0.68
+     },
+     {
+      "id": "cabin_base",
+      "visible_pixels": 130,
+      "coverage": 0.0004,
+      "bbox": [
+       382,
+       282,
+       434,
+       297
+      ],
+      "mean_depth": 8.517,
+      "mean_luminance": 0.138
+     },
+     {
+      "id": "cabin_roof",
+      "visible_pixels": 2029,
+      "coverage": 0.0061,
+      "bbox": [
+       373,
+       214,
+       535,
+       234
+      ],
+      "mean_depth": 8.123,
+      "mean_luminance": 0.169
+     },
+     {
+      "id": "win_r",
+      "visible_pixels": 555,
+      "coverage": 0.0017,
+      "bbox": [
+       397,
+       236,
+       422,
+       266
+      ],
+      "mean_depth": 8.341,
+      "mean_luminance": 0.643
+     },
+     {
+      "id": "win_l",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "win_f",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "win_f2",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "door",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "roof_rack",
+      "visible_pixels": 172,
+      "coverage": 0.0005,
+      "bbox": [
+       422,
+       210,
+       479,
+       218
+      ],
+      "mean_depth": 8.407,
+      "mean_luminance": 0.244
+     },
+     {
+      "id": "exhaust",
+      "visible_pixels": 338,
+      "coverage": 0.001,
+      "bbox": [
+       449,
+       187,
+       458,
+       222
+      ],
+      "mean_depth": 7.894,
+      "mean_luminance": 0.158
+     },
+     {
+      "id": "antenna",
+      "visible_pixels": 206,
+      "coverage": 0.0006,
+      "bbox": [
+       491,
+       123,
+       494,
+       214
+      ],
+      "mean_depth": 8.592,
+      "mean_luminance": 0.424
+     },
+     {
+      "id": "lamp_cabin",
+      "visible_pixels": 46,
+      "coverage": 0.0001,
+      "bbox": [
+       410,
+       208,
+       419,
+       214
+      ],
+      "mean_depth": 9.312,
+      "mean_luminance": 0.994
+     },
+     {
+      "id": "mast",
+      "visible_pixels": 1522,
+      "coverage": 0.0046,
+      "bbox": [
+       378,
+       33,
+       386,
+       254
+      ],
+      "mean_depth": 9.978,
+      "mean_luminance": 0.345
+     },
+     {
+      "id": "mast_band",
+      "visible_pixels": 64,
+      "coverage": 0.0002,
+      "bbox": [
+       377,
+       130,
+       387,
+       135
+      ],
+      "mean_depth": 9.93,
+      "mean_luminance": 0.436
+     },
+     {
+      "id": "boom",
+      "visible_pixels": 503,
+      "coverage": 0.0015,
+      "bbox": [
+       382,
+       203,
+       479,
+       217
+      ],
+      "mean_depth": 9.037,
+      "mean_luminance": 0.306
+     },
+     {
+      "id": "mast_lamp",
+      "visible_pixels": 102,
+      "coverage": 0.0003,
+      "bbox": [
+       377,
+       23,
+       387,
+       33
+      ],
+      "mean_depth": 9.768,
+      "mean_luminance": 0.956
+     },
+     {
+      "id": "stay_bow",
+      "visible_pixels": 283,
+      "coverage": 0.0009,
+      "bbox": [
+       298,
+       41,
+       378,
+       228
+      ],
+      "mean_depth": 11.232,
+      "mean_luminance": 0.55
+     },
+     {
+      "id": "stay_stern",
+      "visible_pixels": 600,
+      "coverage": 0.0018,
+      "bbox": [
+       384,
+       36,
+       543,
+       300
+      ],
+      "mean_depth": 8.377,
+      "mean_luminance": 0.512
+     },
+     {
+      "id": "shroud_l",
+      "visible_pixels": 146,
+      "coverage": 0.0004,
+      "bbox": [
+       386,
+       103,
+       412,
+       204
+      ],
+      "mean_depth": 10.218,
+      "mean_luminance": 0.713
+     },
+     {
+      "id": "shroud_r",
+      "visible_pixels": 248,
+      "coverage": 0.0007,
+      "bbox": [
+       343,
+       100,
+       379,
+       271
+      ],
+      "mean_depth": 9.729,
+      "mean_luminance": 0.639
+     },
+     {
+      "id": "crate1",
+      "visible_pixels": 69,
+      "coverage": 0.0002,
+      "bbox": [
+       371,
+       239,
+       377,
+       253
+      ],
+      "mean_depth": 10.787,
+      "mean_luminance": 0.467
+     },
+     {
+      "id": "crate2",
+      "visible_pixels": 276,
+      "coverage": 0.0008,
+      "bbox": [
+       323,
+       244,
+       343,
+       267
+      ],
+      "mean_depth": 10.593,
+      "mean_luminance": 0.503
+     },
+     {
+      "id": "crate3",
+      "visible_pixels": 2,
+      "coverage": 0.0,
+      "bbox": [
+       342,
+       243,
+       343,
+       244
+      ],
+      "mean_depth": 11.554,
+      "mean_luminance": 0.508
+     },
+     {
+      "id": "barrel",
+      "visible_pixels": 893,
+      "coverage": 0.0027,
+      "bbox": [
+       343,
+       236,
+       374,
+       277
+      ],
+      "mean_depth": 9.659,
+      "mean_luminance": 0.358
+     },
+     {
+      "id": "barrel2",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "winch_drum",
+      "visible_pixels": 0,
+      "coverage": 0.0,
+      "bbox": null
+     },
+     {
+      "id": "net_pile",
+      "visible_pixels": 89,
+      "coverage": 0.0003,
+      "bbox": [
+       373,
+       259,
+       383,
+       272
+      ],
+      "mean_depth": 10.041,
+      "mean_luminance": 0.324
+     },
+     {
+      "id": "life_ring",
+      "visible_pixels": 625,
+      "coverage": 0.0019,
+      "bbox": [
+       415,
+       250,
+       447,
+       294
+      ],
+      "mean_depth": 7.841,
+      "mean_luminance": 0.295
+     },
+     {
+      "id": "fender_0",
+      "visible_pixels": 346,
+      "coverage": 0.001,
+      "bbox": [
+       351,
+       298,
+       365,
+       326
+      ],
+      "mean_depth": 8.626,
+      "mean_luminance": 0.408
+     },
+     {
+      "id": "fender_1",
+      "visible_pixels": 264,
+      "coverage": 0.0008,
+      "bbox": [
+       312,
+       284,
+       324,
+       308
+      ],
+      "mean_depth": 9.673,
+      "mean_luminance": 0.473
+     },
+     {
+      "id": "fender_2",
+      "visible_pixels": 208,
+      "coverage": 0.0006,
+      "bbox": [
+       292,
+       273,
+       303,
+       295
+      ],
+      "mean_depth": 10.644,
+      "mean_luminance": 0.471
+     },
+     {
+      "id": "rod_0",
+      "visible_pixels": 246,
+      "coverage": 0.0007,
+      "bbox": [
+       555,
+       232,
+       641,
+       287
+      ],
+      "mean_depth": 7.314,
+      "mean_luminance": 0.198
+     },
+     {
+      "id": "line_0",
+      "visible_pixels": 138,
+      "coverage": 0.0004,
+      "bbox": [
+       641,
+       233,
+       649,
+       385
+      ],
+      "mean_depth": 6.935,
+      "mean_luminance": 0.492
+     },
+     {
+      "id": "rod_1",
+      "visible_pixels": 306,
+      "coverage": 0.0009,
+      "bbox": [
+       531,
+       227,
+       622,
+       292
+      ],
+      "mean_depth": 6.818,
+      "mean_luminance": 0.139
+     },
+     {
+      "id": "line_1",
+      "visible_pixels": 157,
+      "coverage": 0.0005,
+      "bbox": [
+       622,
+       228,
+       630,
+       391
+      ],
+      "mean_depth": 6.333,
+      "mean_luminance": 0.512
+     },
+     {
+      "id": "rod_2",
+      "visible_pixels": 231,
+      "coverage": 0.0007,
+      "bbox": [
+       504,
+       247,
+       563,
+       298
+      ],
+      "mean_depth": 6.545,
+      "mean_luminance": 0.12
+     },
+     {
+      "id": "line_2",
+      "visible_pixels": 143,
+      "coverage": 0.0004,
+      "bbox": [
+       563,
+       249,
+       571,
+       399
+      ],
+      "mean_depth": 6.085,
+      "mean_luminance": 0.462
+     }
+    ],
+    "warnings": [
+     "object 'keel' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'stem_post' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'post_l_2' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'post_l_3' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'post_l_4' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'post_l_5' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'post_l_6' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'post_l_7' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'win_l' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'win_f' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'win_f2' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'door' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'barrel2' is not visible in the frame (occluded, out of view, or too small)",
+     "object 'winch_drum' is not visible in the frame (occluded, out of view, or too small)"
+    ],
+    "render_seconds": 12.17,
+    "lights": 3,
+    "materials": 13,
+    "scene_stats": {
+     "objects": 61,
+     "triangles": 33780
+    },
+    "resolution": [
+     768,
+     432
+    ]
+   },
+   "image": "outputs\\acceptance\\fishing_boat\\02_refined_render.png"
+  },
+  {
+   "step": "refine_render (supersample high)",
+   "seconds": 51.0,
+   "render_id": "refined_8a74915146",
+   "refinement": {
+    "width": 768,
+    "height": 432,
+    "supersample_factor": 2,
+    "render_width": 1536,
+    "render_height": 864,
+    "psnr_vs_original": 30.01,
+    "edge_original": 0.0488,
+    "edge_refined": 0.0322,
+    "render_seconds": 50.49
+   },
+   "image": "outputs\\acceptance\\fishing_boat\\03_refined_aa.png"
+  }
+ ],
+ "tools": [
+  "add_geometry",
+  "build_scene",
+  "cancel_generation",
+  "delete_scene",
+  "export_image",
+  "get_engine_status",
+  "get_generation_status",
+  "get_scene",
+  "get_scene_dsl_reference",
+  "inspect_render",
+  "list_renders",
+  "list_scenes",
+  "modify_scene",
+  "refine_render",
+  "render_scene",
+  "run_scene_program",
+  "set_camera",
+  "set_lighting",
+  "set_material"
+ ],
+ "engine": {
+  "engine": "ZERO-IMAGE visual construction engine (scene DSL + software 3D renderer)",
+  "version": "0.3.0",
+  "capabilities": [
+   "build_scene",
+   "run_scene_program",
+   "modify_scene",
+   "add_geometry",
+   "set_material",
+   "set_lighting",
+   "set_camera",
+   "render_scene",
+   "inspect_render",
+   "refine_render",
+   "export_image",
+   "get_scene",
+   "get_scene_dsl_reference",
+   "list_scenes",
+   "list_renders",
+   "delete_scene"
+  ]
+ },
+ "inspect": {
+  "exists": true,
+  "width": 768,
+  "height": 432,
+  "mean_luminance": 0.4943,
+  "warnings": [
+   "object 'keel' is not visible in the frame (occluded, out of view, or too small)",
+   "object 'stem_post' is not visible in the frame (occluded, out of view, or too small)",
+   "object 'post_l_2' is not visible in the frame (occluded, out of view, or too small)",
+   "object 'post_l_3' is not visible in the frame (occluded, out of view, or too small)",
+   "object 'post_l_4' is not visible in the frame (occluded, out of view, or too small)",
+   "object 'post_l_5' is not visible in the frame (occluded, out of view, or too small)"
+  ]
+ },
+ "export": {
+  "status": "exported",
+  "render_id": "render_7a4e578b56",
+  "format": "jpeg",
+  "path": "C:\\Users\\naneg\\Archives\\ZERO-IMAGE\\outputs\\acceptance\\fishing_boat\\engine_state\\renders\\render_7a4e578b56.jpg",
+  "width": 768,
+  "height": 432
+ },
+ "export_refined": {
+  "status": "exported",
+  "render_id": "refined_8a74915146",
+  "format": "jpeg",
+  "path": "C:\\Users\\naneg\\Archives\\ZERO-IMAGE\\outputs\\acceptance\\fishing_boat\\engine_state\\renders\\refined_8a74915146.jpg",
+  "width": 768,
+  "height": 432
+ },
+ "renders_in_session": 3,
+ "total_seconds": 76.71
+}

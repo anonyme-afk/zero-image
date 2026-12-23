@@ -1,22 +1,50 @@
-# ZERO-IMAGE Roadmap — final state (v0.2.0)
+# ZERO-IMAGE Roadmap — v0.3.0 (model-agnostic visual construction engine)
 
 ## Done
-- [x] Hardware audit; upstream study (commit ccabd0b8, no licence → clean-room)
-- [x] v1 procedural engine retired from the generation path
-- [x] Candidate architectures compared (5), 8 critical questions answered, ADR-005
-- [x] Clean-room differentiable Gaussian rasteriser (bucketed patch scatter, crops, gradients verified)
-- [x] GaussianModel, SparseAdam, L1/SSIM/gradient losses, coarse-to-fine schedule, densification
-- [x] Mode A reconstruction validated (PSNR 18.29 / SSIM 0.566 at 256², 160 steps)
-- [x] Dataset ingestion + provenance manifest (COCO val2017 subset, 5 000 images, 25 014 captions)
-- [x] Tokenizer (word + trigram hash OOV), text encoder, Gaussian-splat autoencoder, latent DiT, DDPM/DDIM
-- [x] AE trained 800 steps (val PSNR 18.67 / SSIM 0.563); diffusion trained 450 steps (MSE 1.31→0.095)
-- [x] Text-to-image pipeline: sample → decode → rasterise → splat refinement
-- [x] edit (photometric), upscale (splat SR), refine, reconstruct
-- [x] Job manager, asset store, API, MCP server (9 tools) — live stdio test passed
-- [x] 25 tests pass; benchmarks + honest evaluation; examples; release files; CI; Docker
 
-## Remaining / next (requires GPU-scale compute)
-- [ ] Train the latent diffusion model to convergence (10⁴–10⁵ steps, larger model/data) → prompt adherence
-- [ ] Larger autoencoder / latent grid (16×16, wider decoder) for finer reconstructions
-- [ ] Image-conditioned generative editing (img2img) and semantic object edits
-- [ ] Larger licensed dataset (CC12M / CC3M with licence filtering) and licence review of weights
+### v0.3 — visual construction engine (primary path)
+- [x] ADR-006: LLM-directed visual construction replaces diffusion as the default workflow
+- [x] Scene JSON DSL with validation, defaults, limits and patch operations (`visual/scene.py`)
+- [x] 14 parametric mesh generators: box, sphere, ellipsoid, cylinder, cone, torus, plane, disc,
+      heightfield, lathe, loft, tube, extrude, custom mesh (`visual/meshgen.py`)
+- [x] CPU software 3D renderer (`visual/renderer.py`): camera-space near-plane clipping, z-buffered
+      G-buffer with perspective-correct attributes, shadow maps (PCF), planar water reflection pass,
+      PBR-ish shading (Lambert + normalised specular + Schlick Fresnel), procedural textures
+      (wood, planks, brick, stone, metal, rust, fabric, rope, terrain, noise), procedural sky with
+      sun disc/glow/halo and fBm clouds, wave-displaced ocean with analytic normals, Fresnel,
+      distortion, sun glints and foam, fog, ACES tonemap, bloom, grade, vignette, grain
+- [x] Render diagnostics: luminance/contrast/edges/saturation/clipping, per-object visibility,
+      coverage, bbox, depth, warnings — usable by models without vision
+- [x] Sandboxed LLM scene programs (`run_scene_program`): AST whitelist, restricted builtins +
+      math, isolated subprocess, 10 s hard timeout, JSON-only output
+- [x] `SceneAPI` with persistent scenes (`scene_<id>`), renders index, inspect, supersampled
+      `refine_render` (2×/3× SSAA) + experimental splat mode, export PNG/JPEG/WebP
+- [x] MCP server rewritten on the official SDK v2 (19 tools, `structured_output=False` for images)
+- [x] Fishing-boat-at-sunset acceptance scene as an LLM-style scene program (61 objects, 33 780
+      triangles, ocean, sunset sky, 13 materials) rendered through the real MCP loop
+- [x] `scripts/run_boat_acceptance.py`: MCP stdio end-to-end loop (program → render → inspect →
+      modify → render → refine → export) with report + comparison sheet (~77 s)
+- [x] Tests: `tests/unit/test_visual_engine.py` (38 tests) + rewritten `tests/e2e/test_mcp_server.py`
+      (3 stdio tests incl. sandbox) → 65 tests pass
+- [x] Docs: README, `docs/architecture/VISUAL_ENGINE.md`, ADR-006, benchmarks §7
+
+### v0.2 — Gaussian-Latent Diffusion stack (preserved as experimental)
+- [x] Clean-room differentiable Gaussian rasteriser (gradients verified by finite differences),
+      GaussianModel, SparseAdam, L1/SSIM/gradient losses, coarse-to-fine schedule, densification
+- [x] Mode A reconstruction (PSNR 18.29 / SSIM 0.566 at 256², 160 steps)
+- [x] COCO val2017 subset (5 000 images 64×64, 25 014 captions) + provenance manifest
+- [x] Tokenizer, text encoder, Gaussian-splat autoencoder (val PSNR 18.67 / SSIM 0.563), latent DiT,
+      DDPM/DDIM; diffusion 450 steps (MSE 1.31 → 0.095)
+- [x] `ZeroImageAPI`, jobs, assets, `scripts/train_*.py`, `scripts/generate.py` still working
+
+## Next / known limits
+
+- Renderer: no path tracing or global illumination; shadows only from one directional light; point
+  lights do not cast shadows; water reflection is planar (no refraction); textures are procedural.
+- Performance: water grid and shadow map dominate CPU time; a vectorised water rasteriser and a
+  numpy shadow-map would cut render time further.
+- Sandbox: defence-in-depth AST + builtins + subprocess timeout; not a formally verified capability
+  sandbox (documented in `docs/architecture/VISUAL_ENGINE.md` §5).
+- Diffusion stack: still undertrained (abstract outputs); would need GPU-scale training to be useful.
+- Multi-client acceptance (e.g. Claude Desktop + another host) is documented and the server is
+  provider-agnostic; only the official MCP Python client was exercised in CI on this machine.

@@ -1,11 +1,9 @@
 """ZERO-IMAGE MCP server (official Python MCP SDK v2, ``MCPServer``, stdio transport).
 
-Tools: generate_image, edit_image, upscale_image, refine_image, reconstruct_image,
-get_generation_status, cancel_generation, list_generated_images, get_engine_status.
-
-Generation is delegated to the rebuilt Gaussian-Latent Diffusion engine.  If the trained
-model is unavailable, tools return an explicit error/status — there is no template or
-external-API fallback.
+Model-agnostic bridge between any MCP-compatible AI agent and the ZERO-IMAGE visual
+construction engine.  The connected LLM reasons about the requested image and writes a
+structured scene (JSON DSL) through these tools; ZERO-IMAGE builds the geometry, materials,
+lighting, water, sky and renders actual raster pixels (no SVG, no external image API).
 """
 
 from __future__ import annotations
@@ -19,17 +17,17 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.utilities.types import Image as MCPImage
 
 from zero_image import __version__
-from zero_image.api.pipeline import ZeroImageAPI
+from zero_image.api.scene_api import SceneAPI, dsl_reference
 
-_api: ZeroImageAPI | None = None
+_api: SceneAPI | None = None
 _api_lock = threading.Lock()
 
 
-def get_api() -> ZeroImageAPI:
+def get_api() -> SceneAPI:
     global _api
     with _api_lock:
         if _api is None:
-            _api = ZeroImageAPI()
+            _api = SceneAPI()
         return _api
 
 
@@ -37,172 +35,244 @@ mcp = MCPServer(
     name="zero-image",
     version=__version__,
     instructions=(
-        "ZERO-IMAGE is an independent text-to-image engine (Gaussian-Latent Diffusion: splat autoencoder, "
-        "from-scratch latent diffusion transformer, differentiable Gaussian rasteriser, splat refinement). "
-        "Use generate_image with a natural-language prompt. Generation can take from seconds to a few minutes "
-        "on CPU: pass wait=false to get a job_id and poll get_generation_status, or keep wait=true. "
-        "All outputs are saved as raster images and returned both as image content and as an asset path/URI."
+        "ZERO-IMAGE is a model-agnostic visual construction and 3D rendering engine. You (the connected AI agent) "
+        "design the image: call get_scene_dsl_reference to learn the scene JSON DSL, build a persistent scene with "
+        "build_scene (objects from parametric generators: box, sphere, cylinder, cone, torus, plane, disc, heightfield, "
+        "lathe, loft, tube, extrude, custom mesh; materials with textures/roughness/metallic/emission/opacity; "
+        "directional/point lights; procedural sky and clouds; displaced ocean water with reflections and foam), then "
+        "render_scene to obtain a real raster PNG plus diagnostics. Inspect the image and the diagnostics, modify the "
+        "scene (modify_scene / add_geometry / set_material / set_lighting / set_camera), render again, optionally "
+        "refine_render and export_image. No external image generator is involved."
     ),
 )
 
 
-def _job_payload(job: dict[str, Any]) -> list[Any]:
-    """Format a job dict as MCP content: JSON summary + image block when an asset exists."""
-    status = job.get("status")
-    if status == "succeeded" and job.get("result") and job["result"].get("asset"):
-        asset = job["result"]["asset"]
-        summary = {
-            "status": "succeeded",
-            "job_id": job["job_id"],
-            "asset_id": asset["id"],
-            "uri": asset["uri"],
-            "path": asset["path"],
-            "width": asset["width"],
-            "height": asset["height"],
-            "format": asset["format"],
-            "metadata": asset.get("metadata", {}),
-        }
-        return [json.dumps(summary, indent=1, default=str), MCPImage(path=asset["path"])]
-    if status in ("queued", "running"):
-        return [json.dumps({"status": status, "job_id": job["job_id"], "progress": job.get("progress", {})}, default=str)]
-    return [json.dumps({"status": status, "job_id": job.get("job_id"), "error": job.get("error"),
-                        "progress": job.get("progress", {})}, default=str)]
+def _j(obj: Any) -> str:
+    return json.dumps(obj, indent=1, default=str)
 
 
-async def _run_blocking(fn, *args, **kwargs) -> Any:
+def _img_payload(payload: dict[str, Any]) -> list[Any]:
+    path = payload.get("path")
+    if path:
+        try:
+            return [_j(payload), MCPImage(path=path)]
+        except Exception as exc:  # noqa: BLE001
+            payload = {**payload, "image_attach_error": str(exc)}
+    return [_j(payload)]
+
+
+async def _bg(fn, *args, **kwargs):
     return await asyncio.to_thread(fn, *args, **kwargs)
 
 
-# --------------------------------------------------------------------------- tools
-@mcp.tool(structured_output=False)
-async def generate_image(
-    prompt: str,
-    width: int = 512,
-    height: int = 512,
-    quality: str = "balanced",
-    seed: int = 0,
-    output_format: str = "png",
-    style: str | None = None,
-    aspect_ratio: str | None = None,
-    ddim_steps: int = 30,
-    guidance: float = 1.5,
-    wait: bool = True,
-) -> list[Any]:
-    """Generate a new raster image from a natural-language prompt (no reference image).
+def _err(exc: Exception) -> str:
+    return _j({"status": "error", "error": f"{type(exc).__name__}: {exc}"})
 
-    quality: draft | fast | balanced | high | ultra (controls splat refinement work).
-    style: optional style guidance appended to the prompt conditioning (e.g. "anime", "watercolor").
-    aspect_ratio: e.g. "16:9" (used when width/height are left at defaults).
-    Set wait=false to return a job_id immediately; then poll get_generation_status.
-    """
-    params: dict[str, Any] = {
-        "prompt": prompt, "width": width, "height": height, "quality": quality, "seed": seed,
-        "output_format": output_format, "ddim_steps": ddim_steps, "guidance": guidance,
-    }
-    if style:
-        params["style"] = style
-    if aspect_ratio:
-        params["aspect_ratio"] = aspect_ratio
-    api = get_api()
-    if not wait:
-        return _job_payload(await _run_blocking(api.generate_image, params, wait=False))
-    # generous timeout for CPU refinement; if exceeded, return the running job id
-    job = await _run_blocking(api.generate_image, params, wait=True, timeout=900)
-    return _job_payload(job)
+
+# --------------------------------------------------------------------------- discovery
+@mcp.tool(structured_output=False)
+async def get_engine_status() -> str:
+    """Return engine availability, capabilities, renderer features, hardware info and scene/render counts."""
+    try:
+        return _j(await _bg(get_api().get_engine_status))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
 
 
 @mcp.tool(structured_output=False)
-async def edit_image(
-    input_image: str,
-    instructions: str,
-    mask: str | None = None,
-    output_format: str = "png",
-) -> list[Any]:
-    """Edit an image with photometric instructions (darker/night, warmer, cooler, black and white,
-    sepia, vibrant, pastel, contrast, blur, sharpen, invert).  Optional mask limits the edit to a region.
-    input_image / mask: asset id, data URL, or path inside the allowed input directories.
-    Semantic object edits (add/remove/replace) are not supported by the current model and return an error.
-    """
-    params: dict[str, Any] = {"input_image": input_image, "instructions": instructions, "output_format": output_format}
-    if mask:
-        params["mask"] = mask
-    api = get_api()
-    job = await _run_blocking(api.edit_image, params, wait=True, timeout=300)
-    return _job_payload(job)
+async def get_scene_dsl_reference() -> str:
+    """Return the complete machine-readable reference of the scene DSL: camera, environment, lights, materials,
+    all object generators and their parameters, water, post-processing, render settings and modify_scene operations.
+    Call this first before building a scene."""
+    return _j(dsl_reference())
+
+
+# ------------------------------------------------------------------------------- scenes
+@mcp.tool(structured_output=False)
+async def build_scene(scene: dict[str, Any], name: str | None = None) -> str:
+    """Create a persistent scene from a structured scene specification (JSON DSL). Returns a scene_id used by
+    render_scene / modify_scene. `scene` follows get_scene_dsl_reference: keys name, camera, environment, lights,
+    materials, objects, water, post, render."""
+    try:
+        return _j(await _bg(get_api().build_scene, scene, name))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
 
 
 @mcp.tool(structured_output=False)
-async def upscale_image(
-    input_image: str,
-    scale: float = 2.0,
-    quality: str = "balanced",
-    output_format: str = "png",
-) -> list[Any]:
-    """Upscale an image (1.25x–4x). quality != draft runs splat-optimisation super-resolution
-    through the differentiable Gaussian rasteriser; draft is a plain Lanczos resize."""
-    params: dict[str, Any] = {"input_image": input_image, "scale": scale, "quality": quality, "output_format": output_format}
-    api = get_api()
-    job = await _run_blocking(api.upscale_image, params, wait=True, timeout=900)
-    return _job_payload(job)
+async def get_scene(scene_id: str) -> str:
+    """Return the full JSON of a persistent scene (objects, materials, lights, camera, water, environment)."""
+    try:
+        return _j(await _bg(get_api().get_scene, scene_id))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
 
 
 @mcp.tool(structured_output=False)
-async def refine_image(
-    input_image: str,
-    quality: str = "balanced",
-    output_format: str = "png",
-) -> list[Any]:
-    """Refine an image with the splat refinement optimiser (detail enhancement, no reference image)."""
-    params: dict[str, Any] = {"input_image": input_image, "quality": quality, "output_format": output_format}
-    api = get_api()
-    job = await _run_blocking(api.refine_image, params, wait=True, timeout=900)
-    return _job_payload(job)
+async def run_scene_program(code: str, name: str | None = None, render: bool = False,
+                            width: int | None = None, height: int | None = None,
+                            quality: str = "standard", time: float = 0.0) -> list[Any]:
+    """Execute a sandboxed Python scene program written by you (the AI agent) and store the scene it builds.
+    The program is pure computation: it may use Python syntax, the `math` module and safe builtins (no imports,
+    no file/network/OS access, no dunder attributes) and must assign the scene specification dict to a variable
+    named `scene` (same schema as build_scene / get_scene_dsl_reference). Loops and helper functions are allowed,
+    so you can generate lofted hulls, lathe profiles, tubes, arrays of objects, etc. It runs in an isolated
+    subprocess with a 10 s timeout. Returns the scene_id (+ printed output) and, when render=true, also renders
+    the scene and returns the PNG image content with diagnostics."""
+    try:
+        res = await _bg(get_api().run_scene_program, code, name, render=render, width=width, height=height,
+                        quality=quality, time=time)
+        if render:
+            return _img_payload(res)
+        return [_j(res)]
+    except Exception as exc:  # noqa: BLE001
+        return [_err(exc)]
 
 
 @mcp.tool(structured_output=False)
-async def reconstruct_image(
-    input_image: str,
-    steps: int = 300,
-    n_initial: int = 800,
-    n_max: int = 4000,
-    seed: int = 7,
-    output_format: str = "png",
-) -> list[Any]:
-    """Mode A: reconstruct a supplied image from random Gaussian primitives via gradient descent
-    through the differentiable rasteriser (validates the optimiser; not text-to-image)."""
-    params = {"input_image": input_image, "steps": steps, "n_initial": n_initial, "n_max": n_max,
-              "seed": seed, "output_format": output_format}
-    api = get_api()
-    job = await _run_blocking(api.reconstruct_image, params, wait=True, timeout=900)
-    return _job_payload(job)
+async def list_scenes() -> str:
+    """List persistent scenes with their scene_id, name, object count and update time."""
+    try:
+        return _j(await _bg(get_api().list_scenes))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def delete_scene(scene_id: str) -> str:
+    """Delete a persistent scene."""
+    try:
+        return _j(await _bg(get_api().delete_scene, scene_id))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def modify_scene(scene_id: str, operations: list[dict[str, Any]]) -> str:
+    """Modify a persistent scene with a list of operations: add_object, remove_object, set_object,
+    set_material, set_camera, set_lighting, set_environment, set_water, set_post, set_render, set_name.
+    See get_scene_dsl_reference -> modify_scene_operations."""
+    try:
+        return _j(await _bg(get_api().modify_scene, scene_id, operations))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def add_geometry(scene_id: str, obj: dict[str, Any]) -> str:
+    """Add one geometric object to a scene. obj = {id, type, params, position, rotation, scale, material}
+    (types and params: see get_scene_dsl_reference)."""
+    try:
+        return _j(await _bg(get_api().add_geometry, scene_id, obj))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def set_material(scene_id: str, name: str, props: dict[str, Any]) -> str:
+    """Create or modify a material (albedo, roughness, metallic, texture, texture_scale, texture_tint, emission,
+    emission_strength, opacity, bump). Assign it to objects with modify_scene set_object or in add_geometry."""
+    try:
+        return _j(await _bg(get_api().set_material, scene_id, name, props))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def set_lighting(scene_id: str, lights: list[dict[str, Any]] | None = None,
+                       environment: dict[str, Any] | None = None) -> str:
+    """Configure lighting. `lights`: list of directional/point lights (color, intensity, direction/position, shadows).
+    `environment`: ambient, fog_density, fog_color, exposure, sky (zenith, horizon, ground, sun_color, sun_size,
+    sun_glow, cloud_cover, cloud_color, cloud_dark, cloud_scale, cloud_seed)."""
+    try:
+        return _j(await _bg(get_api().set_lighting, scene_id, lights, environment))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def set_camera(scene_id: str, props: dict[str, Any]) -> str:
+    """Set camera properties: position [x,y,z], target [x,y,z], up [x,y,z], fov (vertical degrees), near, far."""
+    try:
+        return _j(await _bg(get_api().set_camera, scene_id, props))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+# ------------------------------------------------------------------------------ renders
+@mcp.tool(structured_output=False)
+async def render_scene(scene_id: str, width: int | None = None, height: int | None = None,
+                       quality: str = "standard", time: float = 0.0) -> list[Any]:
+    """Render a persistent scene to a real raster PNG with the software 3D renderer. Returns the PNG image content
+    plus JSON diagnostics: object visibility/coverage/bbox, luminance/contrast/edge statistics and warnings.
+    quality: draft | standard | high. time: wave animation time in seconds."""
+    try:
+        res = await _bg(get_api().render_scene, scene_id, width=width, height=height, quality=quality, time=time)
+        return _img_payload(res)
+    except Exception as exc:  # noqa: BLE001
+        return [_err(exc)]
+
+
+@mcp.tool(structured_output=False)
+async def inspect_render(render_id: str) -> list[Any]:
+    """Return a stored render (PNG image content) together with its diagnostics metadata for visual inspection."""
+    try:
+        res = await _bg(get_api().inspect_render, render_id)
+        if not res.get("exists"):
+            return [_j({"status": "error", "error": "render file is missing", **res})]
+        return _img_payload({"status": "ok", **res})
+    except Exception as exc:  # noqa: BLE001
+        return [_err(exc)]
+
+
+@mcp.tool(structured_output=False)
+async def refine_render(render_id: str, quality: str = "high", mode: str = "supersample") -> list[Any]:
+    """Refine a stored render into a higher-quality image and return the new PNG + metrics.
+    mode="supersample" (default): re-renders the persistent scene at 2x (quality="high") or 3x ("ultra")
+    resolution and downsamples with Lanczos — real supersampled anti-aliasing of edges and textures.
+    mode="splat": experimental differentiable Gaussian-splat optimisation (SparseAdam) of the image;
+    quality then is fast | balanced | high | ultra. Returns a new render_id usable with export_image."""
+    try:
+        res = await _bg(get_api().refine_render, render_id, quality, mode)
+        return _img_payload(res)
+    except Exception as exc:  # noqa: BLE001
+        return [_err(exc)]
+
+
+@mcp.tool(structured_output=False)
+async def export_image(render_id: str, output_format: str = "png") -> str:
+    """Export a stored render to PNG, JPEG or WebP and return its path."""
+    try:
+        return _j(await _bg(get_api().export_image, render_id, output_format))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def list_renders(scene_id: str | None = None, limit: int = 20) -> str:
+    """List stored renders (optionally filtered by scene_id), newest first."""
+    try:
+        return _j(await _bg(get_api().list_renders, scene_id, limit))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
 
 
 @mcp.tool(structured_output=False)
 async def get_generation_status(job_id: str) -> str:
-    """Return the status, progress and result of a generation job."""
-    api = get_api()
-    return json.dumps(await _run_blocking(api.get_generation_status, job_id), default=str)
+    """Return the status of a render id (completed + diagnostics) or a background job."""
+    try:
+        return _j(await _bg(get_api().get_generation_status, job_id))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
 
 
 @mcp.tool(structured_output=False)
 async def cancel_generation(job_id: str) -> str:
-    """Request cancellation of a queued or running generation job."""
-    api = get_api()
-    return json.dumps(await _run_blocking(api.cancel_generation, job_id), default=str)
-
-
-@mcp.tool(structured_output=False)
-async def list_generated_images(limit: int = 20, offset: int = 0) -> str:
-    """List generated image assets and their metadata (newest first)."""
-    api = get_api()
-    return json.dumps(await _run_blocking(api.list_generated_images, limit, offset), default=str)
-
-
-@mcp.tool(structured_output=False)
-async def get_engine_status() -> str:
-    """Engine availability, model checkpoint status, capabilities, hardware, memory and active jobs."""
-    api = get_api()
-    return json.dumps(await _run_blocking(api.get_engine_status), default=str)
+    """Cancel a queued/running background job (scene renders are synchronous and complete immediately)."""
+    try:
+        return _j(await _bg(get_api().cancel_generation, job_id))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
 
 
 def main() -> None:

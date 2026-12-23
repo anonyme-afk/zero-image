@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0 — Model-agnostic visual construction engine (primary path)
+- **Added** `zero_image.visual`: scene JSON DSL with validation/defaults/patch operations, 14
+  parametric mesh generators (box, sphere, ellipsoid, cylinder, cone, torus, plane, disc,
+  heightfield, lathe, loft, tube, extrude, mesh), and a CPU software 3D renderer (camera-space
+  near-plane clipping, z-buffered G-buffer, shadow maps with PCF, planar water reflection pass,
+  PBR-ish shading with procedural textures, procedural sky/clouds/sun, wave-displaced ocean with
+  Fresnel, sun glints and foam, fog, ACES tonemap, bloom, grade, vignette, grain, diagnostics).
+- **Added** `run_scene_program` MCP tool: sandboxed execution of LLM-written Python scene programs
+  (AST whitelist, restricted builtins + math, isolated subprocess, 10 s hard timeout).
+- **Added** persistent scenes (`scene_<id>`), render store with diagnostics, `inspect_render`,
+  supersampled `refine_render` (2×/3× SSAA + Lanczos; splat mode kept as experimental),
+  `export_image` (PNG/JPEG/WebP).
+- **Rewritten** MCP server (official SDK v2) with 19 tools; returns JSON + `image/png` content.
+- **Added** fishing-boat-at-sunset acceptance scene program, `scripts/run_boat_acceptance.py`
+  (MCP stdio end-to-end loop), acceptance outputs, architecture doc, ADR-006, benchmarks §7.
+- **Added** `tests/unit/test_visual_engine.py` (38 tests) and rewritten MCP e2e tests → 65 tests.
+- **Preserved** the v0.2 Gaussian-Latent Diffusion stack as experimental/optional code and API.
+- Version bumped to 0.3.0.
+
 ## 0.2.0 — Engine rebuild (Gaussian-Latent Diffusion)
 - **Removed** the v1 procedural vector engine from the generation path (moved to `research/legacy_procedural/`).
 - **Added** clean-room differentiable 2D Gaussian rasteriser (`engine/rasterizer.py`), Gaussian model,

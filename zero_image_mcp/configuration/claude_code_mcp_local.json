@@ -4,7 +4,6 @@
       "command": "python",
       "args": ["C:/absolute/path/to/ZERO-IMAGE/zero_image_mcp/server/zero_image_mcp.py"],
       "env": {
-        "ZERO_IMAGE_MODEL_DIR": "C:/absolute/path/to/ZERO-IMAGE/experiments/ae",
         "ZERO_IMAGE_OUTPUT_DIR": "C:/absolute/path/to/ZERO-IMAGE/outputs"
       }
     }

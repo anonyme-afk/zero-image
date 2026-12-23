@@ -131,3 +131,71 @@ end-to-end text→raster generation ✅, semantic prompt adherence / photorealis
   and textures the coarse image but cannot invent missing semantics.
 - Photorealism is **not** achieved and is not claimed. See
   `docs/research/ARCHITECTURE_DECISION.md` §5 (Q6, Q8) for the compute/data needed.
+
+---
+
+## 7. v0.3 — Visual construction engine (primary path)
+
+Measured on the same machine (Pentium Silver N6000, 2 cores / 4 threads, 8 GB RAM, CPU only,
+Python 3.14.10, numpy + Pillow). All renders go through the real MCP server (stdio client).
+
+### 7.1 Renderer timings
+
+| Scene | Resolution | Objects | Triangles | Shadow map | Render time |
+|---|---|---|---|---|---|
+| smoke: plane + sphere + box | 480×270 | 3 | 1 230 | 512 | 1.1 s (first run 2.3 s incl. warm-up) |
+| fishing boat + ocean (120×120 water grid) | 640×360 | 61 | 33 780 | 768 | 8.6–12.4 s |
+| fishing boat + ocean | 768×432 | 61 | 33 780 | 768 | 11.5–12.2 s |
+| `refine_render(high)` = 2× SSAA → Lanczos | 768×432 → 1536×864 | 61 | 33 780 | 1536 | 50.5 s |
+
+Stage breakdown at 768×432 (33 780 triangles): build geometry 0.10 s, G-buffer 5.21 s,
+shadow map 0.63 s, surface shading 0.90 s, reflection pass (384×216) 1.39 s, water shading 0.84 s,
+post-processing 1.24 s, diagnostics 0.24 s. The water grid (28 800 triangles) dominates the
+G-buffer pass.
+
+### 7.2 Acceptance loop — fishing boat at sunset (MCP, stdio)
+
+Script: `scripts/run_boat_acceptance.py`; report: `outputs/acceptance/fishing_boat/report.json`.
+
+| Step (MCP tool) | Time | Result |
+|---|---|---|
+| `run_scene_program` (LLM-written 200-line scene program, `render=true`, 768×432) | 12.8 s | scene `scene_9c7894cf23`, render `render_c931349125`, 61 objects, 33 780 triangles |
+| `inspect_render` | < 0.1 s | PNG + diagnostics (mean luminance 0.494, 6+ visibility warnings for back-side / submerged parts) |
+| `modify_scene` (water, exposure/ambient, grade) + `render_scene` | 12.6 s | render `render_7a4e578b56` |
+| `refine_render` (`quality="high"`, 2× supersampling) | 51.0 s | `refined_8a74915146`, PSNR vs original 30.01 dB, edge density 0.0488 → 0.0322 (anti-aliased) |
+| `export_image` (JPEG, both renders) | < 0.1 s | files written |
+| **Total** | **76.7 s** | 3 renders stored |
+
+Diagnostics of the first render: mean luminance 0.494, std 0.236, edge density 0.0955, mean
+saturation 0.463, clipped highlights 7.3 % (sun disc + sky), background (sky) 40.9 %, water 47.6 %.
+After modification: mean luminance 0.504, std 0.244, edge density 0.0975, water 47.7 %.
+
+Scene content: lofted hull from 18 cross-sections (with transom and bow caps), deck, gunwales,
+keel, stem post, 16 railing stanchions + 2 handrails, wheelhouse with 3 windows, door, roof rack,
+exhaust, antenna and lamp, mast + band + boom + 4 rigging lines, 3 crates, 2 barrels, winch drum,
+net pile, life ring, 3 fenders, 3 fishing rods with lines into the water; 13 materials (wood,
+planks, painted cabin, glass, metal, rope, fabric, buoy, emissive lamp); 3 lights (warm sunset
+key with shadows, cool sky fill, cabin point light); procedural sunset sky with sun disc and
+clouds; displaced ocean (120×120, 5 wave trains) with planar reflection, Fresnel, foam and sun
+glints; ACES + bloom + grade.
+
+### 7.3 Sandbox tests
+
+| Program | Result |
+|---|---|
+| valid loft-building program with `print` | executed in ~0.55 s (subprocess), scene returned, printed output captured |
+| `import os`, `from os import system`, `open(...)`, `eval(...)`, `getattr(...)`, `().__class__`, `math.__dict__`, `object()` | rejected by AST checks in < 0.01 s |
+| `while True: pass` | killed at timeout (3.0 s in the test) |
+| `float('nan')`, non-string keys, missing `scene` | rejected with explicit message |
+
+### 7.4 Honest interpretation
+
+* The engine now produces structured, lit, material-shaded 3D raster images from LLM-authored
+  scenes through MCP, in ~12 s per 768×432 frame on a CPU-only machine.
+* It is a rasteriser with approximations (no path tracing / global illumination, procedural
+  textures, planar water reflection), so it reads as a stylised 3D render rather than a photograph.
+  Photorealism is **not** claimed.
+* Visual quality depends on the scene written by the connected LLM; the engine itself contains no
+  boat-specific or subject-specific code.
+* The preserved Gaussian-Latent Diffusion stack (§3–§6) remains undertrained and is not used by
+  the default workflow.

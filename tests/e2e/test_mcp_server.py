@@ -8,35 +8,153 @@ from mcp.client import Client
 from mcp.client.stdio import StdioServerParameters
 
 ROOT = Path(__file__).resolve().parents[2]
-REQUIRED_TOOLS = {"generate_image", "edit_image", "upscale_image", "get_generation_status",
-                  "cancel_generation", "list_generated_images", "get_engine_status"}
+REQUIRED_TOOLS = {
+    "get_engine_status", "get_scene_dsl_reference", "build_scene", "run_scene_program", "get_scene",
+    "list_scenes", "delete_scene", "modify_scene", "add_geometry", "set_material", "set_lighting",
+    "set_camera", "render_scene", "inspect_render", "refine_render", "export_image", "list_renders",
+    "get_generation_status", "cancel_generation",
+}
+
+SIMPLE_SCENE = {
+    "name": "mcp e2e box",
+    "camera": {"position": [0, 1.6, -4.5], "target": [0, 0.5, 0], "fov": 45},
+    "environment": {"sky": {"zenith": [0.1, 0.25, 0.6], "horizon": [0.85, 0.55, 0.35]}, "ambient": 0.4},
+    "lights": [{"type": "directional", "direction": [0.5, -0.45, 0.6], "color": [1.0, 0.72, 0.45], "intensity": 3.0}],
+    "materials": {"ground": {"albedo": [0.35, 0.42, 0.25], "roughness": 0.9, "texture": "terrain"},
+                  "red": {"albedo": [0.7, 0.15, 0.1], "roughness": 0.45, "texture": "wood"}},
+    "objects": [
+        {"id": "ground", "type": "plane", "params": {"width": 20, "depth": 20}, "material": "ground"},
+        {"id": "box", "type": "box", "params": {"size": [1.0, 1.0, 1.0]}, "position": [0, 0.5, 0], "material": "red"},
+    ],
+    "render": {"width": 128, "height": 96},
+}
+
+SCENE_PROGRAM = '''
+sections = []
+for i in range(6):
+    y = i * 0.25
+    r = 0.6 - 0.06 * i
+    sections.append([[r * math.cos(2 * math.pi * k / 10), y, r * math.sin(2 * math.pi * k / 10)] for k in range(10)])
+scene = {
+    "name": "program cone",
+    "camera": {"position": [0, 1.4, -3.2], "target": [0, 0.5, 0], "fov": 45},
+    "environment": {"sky": {"zenith": [0.1, 0.2, 0.5], "horizon": [0.8, 0.6, 0.4]}},
+    "materials": {"m": {"albedo": [0.8, 0.4, 0.1], "roughness": 0.6, "texture": "wood"}},
+    "objects": [{"id": "cone", "type": "loft", "params": {"sections": sections}, "material": "m"}],
+    "render": {"width": 96, "height": 72},
+}
+'''
 
 
 def _server_params(tmp_path):
     env = dict(os.environ)
     env["PYTHONPATH"] = str(ROOT / "src") + os.pathsep + env.get("PYTHONPATH", "")
     env["ZERO_IMAGE_OUTPUT_DIR"] = str(tmp_path / "out")
-    env["ZERO_IMAGE_MODEL_DIR"] = str(tmp_path / "missing_models")
     return StdioServerParameters(command=sys.executable,
                                  args=[str(ROOT / "zero_image_mcp" / "server" / "zero_image_mcp.py")],
                                  env=env, cwd=str(ROOT))
 
 
-def test_mcp_discovery_and_status(tmp_path):
+def _texts(res):
+    return [c.text for c in res.content if getattr(c, "type", None) == "text"]
+
+
+def _images(res):
+    return [c for c in res.content if getattr(c, "type", None) == "image"]
+
+
+def test_mcp_discovery_status_and_dsl_reference(tmp_path):
     async def run():
         async with Client(_server_params(tmp_path)) as client:
             tools = await client.list_tools()
             names = {t.name for t in tools.tools}
             assert REQUIRED_TOOLS <= names
             res = await client.call_tool("get_engine_status", {})
-            text = "".join(getattr(c, "text", "") for c in res.content)
-            st = json.loads(text)
+            st = json.loads(_texts(res)[0])
             assert st["engine"].startswith("ZERO-IMAGE")
-            assert "available" in st
-            res2 = await client.call_tool("generate_image", {"prompt": "a castle", "wait": True})
-            text2 = "".join(getattr(c, "text", "") for c in res2.content)
-            payload = json.loads(text2)
-            assert payload["status"] in ("failed", "queued", "running")
-            if payload["status"] == "failed":
-                assert "error" in payload
+            assert st["available"] is True
+            assert "render_scene" in st["capabilities"]
+            ref = await client.call_tool("get_scene_dsl_reference", {})
+            dsl = json.loads(_texts(ref)[0])
+            gens = dsl["object"]["generators"]
+            for g in ("loft", "lathe", "tube", "extrude", "heightfield", "mesh"):
+                assert g in gens
+            assert "run_scene_program" in dsl["scene_programs"]["tool"]
+    asyncio.run(run())
+
+
+def test_mcp_build_render_modify_inspect_export(tmp_path):
+    async def run():
+        async with Client(_server_params(tmp_path)) as client:
+            b = await client.call_tool("build_scene", {"scene": SIMPLE_SCENE})
+            built = json.loads(_texts(b)[0])
+            assert built["status"] == "created"
+            sid = built["scene_id"]
+
+            r = await client.call_tool("render_scene", {"scene_id": sid, "quality": "draft"})
+            imgs = _images(r)
+            assert len(imgs) == 1 and imgs[0].mime_type == "image/png" and len(imgs[0].data) > 500
+            payload = json.loads(_texts(r)[0])
+            assert payload["status"] == "rendered"
+            assert payload["diagnostics"]["water_fraction"] == 0.0
+            ids = {o["id"]: o for o in payload["diagnostics"]["objects"]}
+            assert ids["box"]["visible_pixels"] > 50
+            rid = payload["render_id"]
+
+            m = await client.call_tool("modify_scene", {"scene_id": sid, "operations": [
+                {"op": "set_lighting", "environment": {"ambient": 0.6, "sky": {"cloud_cover": 0.7}}},
+                {"op": "set_camera", "props": {"position": [0.5, 1.8, -4.0], "target": [0, 0.5, 0]}},
+                {"op": "add_object", "object": {"id": "ball", "type": "sphere", "params": {"radius": 0.4},
+                                                 "position": [1.2, 0.4, 0.3], "material": "red"}},
+            ]})
+            mod = json.loads(_texts(m)[0])
+            assert mod["status"] == "modified" and mod["objects"] == 3
+
+            r2 = await client.call_tool("render_scene", {"scene_id": sid, "width": 160, "height": 120, "quality": "draft"})
+            p2 = json.loads(_texts(r2)[0])
+            assert len(_images(r2)) == 1
+            ids2 = {o["id"]: o for o in p2["diagnostics"]["objects"]}
+            assert "ball" in ids2
+
+            ins = await client.call_tool("inspect_render", {"render_id": p2["render_id"]})
+            assert len(_images(ins)) == 1
+            meta = json.loads(_texts(ins)[0])
+            assert meta["exists"] is True and meta["width"] == 160
+
+            lst = await client.call_tool("list_renders", {"scene_id": sid})
+            lj = json.loads(_texts(lst)[0])
+            assert lj["count"] >= 2
+
+            rf = await client.call_tool("refine_render", {"render_id": p2["render_id"], "quality": "high"})
+            rj = json.loads(_texts(rf)[0])
+            assert rj["status"] == "refined" and rj["mode"] == "supersample"
+            assert rj["refinement"]["supersample_factor"] == 2
+            assert len(_images(rf)) == 1
+
+            exp = await client.call_tool("export_image", {"render_id": rid, "output_format": "jpeg"})
+            ej = json.loads(_texts(exp)[0])
+            assert ej["status"] == "exported" and ej["format"] == "jpeg"
+            assert Path(ej["path"]).exists()
+
+            g = await client.call_tool("get_generation_status", {"job_id": rid})
+            gj = json.loads(_texts(g)[0])
+            assert gj["status"] == "completed"
+    asyncio.run(run())
+
+
+def test_mcp_run_scene_program_and_sandbox(tmp_path):
+    async def run():
+        async with Client(_server_params(tmp_path)) as client:
+            r = await client.call_tool("run_scene_program", {"code": SCENE_PROGRAM, "render": True, "quality": "draft"})
+            imgs = _images(r)
+            assert len(imgs) == 1
+            payload = json.loads(_texts(r)[0])
+            assert payload["status"] == "created"
+            assert payload["objects"] == 1
+            assert payload["diagnostics"]["scene_stats"]["triangles"] > 50
+            assert payload["path"] and Path(payload["path"]).exists()
+
+            bad = await client.call_tool("run_scene_program", {"code": "import os\nscene = {}"})
+            err = json.loads(_texts(bad)[0])
+            assert err["status"] == "error" and "not allowed" in err["error"]
     asyncio.run(run())

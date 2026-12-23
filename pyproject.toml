@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zero-image"
-version = "0.2.0"
-description = "ZERO-IMAGE: an independent from-scratch text-to-image engine (Gaussian-Latent Diffusion, differentiable Gaussian rasteriser, splat refinement) with an MCP server."
+version = "0.3.0"
+description = "ZERO-IMAGE: a model-agnostic visual construction and 3D rendering engine controlled by any LLM through MCP (scene DSL + sandboxed scene programs, procedural geometry/materials/lighting, ocean and sky, software rasteriser, optional differentiable Gaussian-splat refinement)."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "ZERO-IMAGE contributors" }]
-keywords = ["text-to-image", "gaussian splatting", "differentiable rendering", "diffusion", "mcp"]
+keywords = ["mcp", "model-context-protocol", "3d-rendering", "software-rasterizer", "procedural-geometry", "scene-dsl", "gaussian-splatting", "llm-agent"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "License :: OSI Approved :: MIT License",

@@ -46,3 +46,53 @@ Chronological record of engineering experiments. Numbers are measured on the dev
   conditioning cosine similarity 0.974 between different prompts). Reported honestly in
   docs/benchmarks/BENCHMARKS.md.
 - Full test suite: 25 passed (unit + integration + e2e).
+
+## 2026-12 — v0.3: model-agnostic visual construction engine (primary path)
+
+- Requirement clarified: ZERO-IMAGE must not be another text-to-image model; any external LLM
+  reasons about the request and programs the scene through MCP; ZERO-IMAGE builds geometry,
+  materials, lighting, water, sky and renders real raster pixels. No SVG, no external API.
+- New package `src/zero_image/visual/` (mathutil, meshgen, scene, renderer, program) and
+  `src/zero_image/api/scene_api.py`; MCP server rewritten (19 tools, official SDK v2,
+  `structured_output=False` for image content). ADR-006 accepted; ADR-005 stack preserved.
+- Renderer smoke test: fixed Fresnel broadcasting (f0 (N,3) vs cos (N,)), fixed `time` shadowing
+  in SceneAPI, and fixed **near-plane clipping** — the first version clipped screen coordinates
+  linearly (perspective-incorrect), producing garbage triangles at depth ≈ 0.25 that covered the
+  top of the frame. Rewrote clipping in camera space (Sutherland–Hodgman, interpolating
+  world position/normal/uv) then projecting. G-buffer now correct (ground below horizon, objects
+  in place).
+- Sandbox `run_scene_program`: AST whitelist (no Import/With/Class/dunder/private attrs), safe
+  builtins + math, isolated subprocess (code on stdin, JSON on stdout) with hard timeout.
+  Verified: valid loft program runs in ~0.55 s; import/open/eval/getattr/`().__class__` rejected
+  in <10 ms; `while True` killed at timeout; nan/non-string keys rejected.
+- Fishing boat acceptance scene written as a scene program (`examples/scene_programs/
+  fishing_boat_sunset.py`): lofted hull (18 sections), deck, gunwales, keel, stem post, 16
+  stanchions + 2 handrails, wheelhouse + windows/door/roof rack/exhaust/antenna/lamp, mast, band,
+  boom, 4 rigging lines, crates, barrels, winch, net pile, life ring, fenders, 3 fishing rods with
+  lines; 13 materials; 3 lights; sunset sky; displaced ocean 120×120 with planar reflection, foam,
+  glints; ACES/bloom/grade. 61 objects, 33 780 triangles.
+- Iterations measured: v1 sun off-screen (projected x = −1188) and mast cut at top → recomputed
+  camera/sun (sun px 539,116; mast top y 22). Back-lit boat was too dark → added cool sky fill
+  (0.9) + ambient 0.55, raised hull/cabin albedo. Sky gradient was uniformly orange → sharpened
+  zenith→horizon smoothstep (0→0.34) and tuned zenith [0.14,0.20,0.50], horizon [1.0,0.42,0.16],
+  cloud cover 0.5. Wave amplitude H=0.52 gave ±1.06 m (flooding deck) → H=0.27 (±0.55 m).
+  Cabin front face is at z=−0.725 (camera at −z) → front window moved to z=−0.750.
+  Per-object mean sRGB after tuning: hull (78,47,101) cool-lit, deck (201,90,14) warm,
+  cabin pale lavender, water (deep blue + sunset reflection), sky cream/orange/purple.
+- `refine_render`: Gaussian-splat refinement of a sharp 320×180 render degraded it (fast: PSNR
+  11.58, std 0.239→0.058; balanced 70 steps/3000 splats: PSNR 14.53, std 0.123) → replaced default
+  with supersampled re-render (2×/3× + Lanczos): 320×180 → PSNR 26.6, std preserved 0.234,
+  edges 0.0722→0.0509, 13 s; 768×432 `high` → 1536×864, 50.5 s, PSNR 30.01, edges 0.0488→0.0322.
+  Splat mode kept as `mode="splat"` (experimental).
+- MCP stdio acceptance (`scripts/run_boat_acceptance.py`): run_scene_program(render) 12.8 s →
+  inspect → modify_scene(water/lighting/post)+render 12.6 s → refine_render(high) 51.0 s →
+  export JPEG ×2; total 76.7 s, 3 renders. First render diagnostics: mean lum 0.494, std 0.236,
+  edge 0.0955, water 47.6 %, clipped 7.3 %; modified: mean 0.504, std 0.244, edge 0.0975.
+  Outputs: outputs/acceptance/fishing_boat/{01_first_render,02_refined_render,03_refined_aa,
+  comparison_sheet}.png + report.json.
+- Tests: new tests/unit/test_visual_engine.py (38 tests: math, generators, DSL validation,
+  patch ops, wave function, render smoke + water, near-plane clipping, sandbox) and rewritten
+  tests/e2e/test_mcp_server.py (discovery/status/DSL reference; build→render→modify→inspect→
+  refine→export→status; run_scene_program + sandbox rejection). Full suite: 65 passed.
+- Docs updated: README, docs/architecture/VISUAL_ENGINE.md, ADR-006, benchmarks §7, ROADMAP,
+  TASKS, CHANGELOG; version 0.3.0.
