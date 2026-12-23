@@ -27,6 +27,8 @@ TESTS = [
      "steps": 240, "n_initial": 300, "n_max": 3000, "seed": 7},
     {"name": "sunset", "program": ROOT / "examples" / "canvas_programs" / "sunset_mountains.py",
      "steps": 220, "n_initial": 300, "n_max": 2800, "seed": 11},
+    {"name": "face", "program": ROOT / "examples" / "canvas_programs" / "portrait_face.py",
+     "steps": 240, "n_initial": 300, "n_max": 3200, "seed": 7},
 ]
 
 

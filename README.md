@@ -31,8 +31,9 @@ Measured through the real MCP server (`python scripts/run_blob_paint_tests.py`):
 |---|---|---|---|---|---|---|
 | `examples/canvas_programs/apple_2d.py` | 160×160 | 240 | 300 → 3 000 | 101.6 s | 30.24 dB | 0.855 |
 | `examples/canvas_programs/sunset_mountains.py` | 192×128 | 220 | 300 → 2 800 | 87.4 s | 28.07 dB | 0.887 |
+| `examples/canvas_programs/portrait_face.py` | 176×220 | 240 | 300 → 3 200 | 116.0 s | 29.46 dB | 0.894 |
 
-Images: `assets/examples/blob_apple_{target,painting,filmstrip}.png`, `blob_sunset_*`.Details:
+Images: `assets/examples/blob_apple_{target,painting,filmstrip}.png`, `blob_sunset_*`, `blob_face_*`.Details:
 [`docs/architecture/BLOB_PAINTER.md`](docs/architecture/BLOB_PAINTER.md), ADR-007.
 
 > Licence note: the upstream repository declares **no licence**; it is cloned unmodified under

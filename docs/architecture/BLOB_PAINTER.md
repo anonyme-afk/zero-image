@@ -100,10 +100,11 @@ painter also accepts any `render_id` as `source_id`, so a 3D-rendered image can 
 |---|---|---|---|---|---|---|---|
 | `examples/canvas_programs/apple_2d.py` | 160×160 | 240 | 300 → 3 000 | 101.6 s | 30.24 dB | 0.855 | 0.382 → 0.044 |
 | `examples/canvas_programs/sunset_mountains.py` | 192×128 | 220 | 300 → 2 800 | 87.4 s | 28.07 dB | 0.887 | 0.279 → 0.020 |
+| `examples/canvas_programs/portrait_face.py` | 176×220 | 240 | 300 → 3 200 | 116.0 s | 29.46 dB | 0.894 | 0.273 → 0.030 |
 
 Both were generated through the real MCP server (`scripts/run_blob_paint_tests.py`):
 `get_canvas_reference` → `generate_blobs` returning JSON + 3 image blocks (painting, filmstrip,
-target). Artefacts: `assets/examples/blob_apple_*.png`, `assets/examples/blob_sunset_*.png`,
+target). Artefacts: `assets/examples/blob_apple_*.png`, `assets/examples/blob_sunset_*.png`, `assets/examples/blob_face_*.png`,
 `docs/benchmarks/blob_painting_*_report.json`.
 
 Smaller sanity run: 128×128 target, 200 steps, 300 → 2 500 blobs, 35.6 s, PSNR 47.89, SSIM 0.996

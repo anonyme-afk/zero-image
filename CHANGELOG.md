@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 — Human face blob-painting test
+- **Added** `examples/canvas_programs/portrait_face.py` (57-layer 2D portrait: face, eyes, brows,
+  nose, lips, hair, neck, shoulders) and its blob-painting test in `scripts/run_blob_paint_tests.py`.
+- **Added** example images `assets/examples/blob_face_{target,painting,filmstrip}.png` and report
+  `docs/benchmarks/blob_painting_face_report.json` (176x220, 240 steps, 3 200 blobs, PSNR 29.46,
+  SSIM 0.894).
+
 ## 0.4.0 — Gradient-descent blob painter (LLM instructions -> blobs, no photo)
 - **Added** `zero_image.paint`: 2D canvas DSL (sandboxed LLM program -> target raster) and the
   gradient-descent blob painter (Gaussian blobs from noise, sparse Adam, coarse-to-fine, crops,

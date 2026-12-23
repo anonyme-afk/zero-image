@@ -183,3 +183,23 @@ Chronological record of engineering experiments. Numbers are measured on the dev
   test_mcp_canvas_and_blob_painter. Full suite: see final count below.
 - Artefacts: assets/examples/blob_apple_*.png, blob_sunset_*.png,
   docs/benchmarks/blob_painting_*_report.json; scripts/run_blob_paint_tests.py.
+
+
+## 2026-12 — v0.4.1: human face test (LLM canvas -> blob painting via MCP)
+
+- Canvas program `examples/canvas_programs/portrait_face.py` (176x220, 57 layers): radial studio
+  background, shoulders/clothing, neck + neck shadow, hair back mass (top + sides), ears, cranium +
+  jaw ellipses, side shadows / forehead light / cheek light + blush / jaw + chin shadows, nose
+  (bridge highlight, side shadows, tip, nostrils, philtrum), eyes (socket shadow, sclera, iris,
+  pupil, catchlight, upper/lower lids, eyebrows), mouth (upper/lower lip, mouth line, lip
+  highlight, chin shadow), hair highlights, vignette + grain.
+- Bug found by ASCII zoom: for line/polygon layers `feather` is a blur radius as a fraction of the
+  small side (0.25 -> 44 px), so brows/lids/mouth line were blurred away. Fixed by using
+  feather ~0.009-0.012 for crisp strokes (hair highlights 0.03).
+- Target diagnostics: 57 layers, mean luminance 0.286, std 0.199, mean saturation 0.095.
+- Blob painting via MCP `generate_blobs`: 176x220, 240 steps, 300 -> 3 200 blobs, 116.0 s,
+  PSNR 29.46 dB, SSIM 0.894, loss 0.273 -> 0.030, MAD vs target 4.61/255, 3 image blocks returned
+  (painting, filmstrip, target). Filmstrip: step 0 (300 blobs, noise) -> 1 -> 12 -> 36 -> 72 ->
+  120 (1 594) -> 168 (2 341) -> 204 (~3 088) -> 240 (3 200).
+- Artefacts: assets/examples/blob_face_{target,painting,filmstrip}.png,
+  docs/benchmarks/blob_painting_face_report.json; test added to scripts/run_blob_paint_tests.py.

@@ -15,6 +15,8 @@
       SSIM 0.855; sunset_mountains canvas → 192×128, 220 steps, 300→2800 blobs, 87.4 s,
       PSNR 28.07, SSIM 0.887 (both via MCP generate_blobs)
 - [x] Tests: tests/unit/test_paint.py (7) + MCP e2e canvas/blob test
+- [x] Human face test: `examples/canvas_programs/portrait_face.py` (57 layers) → MCP
+      generate_blobs 176×220, 240 steps, 300→3200 blobs, 116.0 s, PSNR 29.46, SSIM 0.894
 
 ### v0.3 — visual construction engine (primary path)
 - [x] ADR-006: LLM-directed visual construction replaces diffusion as the default workflow

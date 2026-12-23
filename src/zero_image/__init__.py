@@ -12,7 +12,7 @@ autoencoder, latent diffusion, splat refinement) are preserved in the repository
 experimental components.
 """
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 
 from zero_image.engine.errors import (  # noqa: F401
     ZeroImageError, ConfigError, EngineError, JobCancelledError, JobNotFoundError,

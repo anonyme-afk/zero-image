@@ -256,6 +256,7 @@ blob painting. Driven through the real MCP server (`scripts/run_blob_paint_tests
 |---|---|---|---|---|---|---|---|
 | `examples/canvas_programs/apple_2d.py` | 160x160 | 240 | 300 -> 3 000 | 101.6 s | 30.24 dB | 0.855 | 0.382 -> 0.044 |
 | `examples/canvas_programs/sunset_mountains.py` | 192x128 | 220 | 300 -> 2 800 | 87.4 s | 28.07 dB | 0.887 | 0.279 -> 0.020 |
+| `examples/canvas_programs/portrait_face.py` | 176x220 | 240 | 300 -> 3 200 | 116.0 s | 29.46 dB | 0.894 | 0.273 -> 0.030 |
 
 * `generate_blobs` returned JSON + 3 image content blocks (blob painting, filmstrip, target).
 * Filmstrips: step 0 (300 random blobs = noise), 1, 12, 36, 72, 120 (1 405 blobs), 168 (2 105),
@@ -263,6 +264,7 @@ blob painting. Driven through the real MCP server (`scripts/run_blob_paint_tests
 * Earlier sanity run: 128x128, 200 steps, 300 -> 2 500 blobs, 35.6 s, PSNR 47.89, SSIM 0.996.
 * Artefacts: `assets/examples/blob_apple_{target,painting,filmstrip}.png`,
   `assets/examples/blob_sunset_{target,painting,filmstrip}.png`,
+  `assets/examples/blob_face_{target,painting,filmstrip}.png`,
   `docs/benchmarks/blob_painting_*_report.json`.
 * Canvas rasterisation (2D layers, 14-17 layers, 160-192 px): < 0.1 s.
 * CPU budget observed: ~0.4 s/step at 160 px with ~2 000 blobs. The upstream demo (50 400 blobs,
