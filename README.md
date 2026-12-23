@@ -47,7 +47,7 @@ hard-coded demonstration image. Every pixel is computed by the renderer in this 
 ```bash
 python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[mcp,dev]"
-pytest -q                                           # 65 tests
+pytest -q                                           # 66 tests
 ```
 
 Run the MCP server (stdio):
@@ -115,10 +115,20 @@ res = api.run_scene_program(open("examples/scene_programs/fishing_boat_sunset.py
 print(res["path"], res["diagnostics"]["mean_luminance"])
 ```
 
+A second, unrelated example — `examples/scene_programs/castle_on_hill.py` (heightfield hill,
+stone keep, curtain walls with battlements, four towers with conical roofs, gate, windows, flag,
+trees, rocks, reflective lake, cloudy dusk sky) — shows the same engine builds any subject:
+
+```python
+api.run_scene_program(open("examples/scene_programs/castle_on_hill.py").read(), render=True)
+# → assets/examples/castle_on_hill_sunset.png
+```
+
 End-to-end acceptance through the real MCP server (stdio client → tools → PNG):
 
 ```bash
 python scripts/run_boat_acceptance.py          # ~77 s on the dev CPU
+python scripts/minimal_mcp_client.py           # second, SDK-free raw JSON-RPC client
 ```
 
 It runs `run_scene_program(render=True)` → `inspect_render` → `modify_scene` (water/lighting/post)
@@ -170,7 +180,7 @@ More detail: [`docs/architecture/VISUAL_ENGINE.md`](docs/architecture/VISUAL_ENG
 
 ## Honest status
 
-* **Software:** complete and tested (65 tests: unit, integration, MCP e2e over stdio).
+* **Software:** complete and tested (66 tests: unit, integration, MCP e2e over stdio with the official SDK client and a raw JSON-RPC client).
 * **Renderer:** CPU software rasteriser (numpy). 768×432 with ~34 k triangles and 120×120 ocean
   renders in ~12 s on the dev machine; 2× SSAA refinement ≈ 50 s.
 * **Acceptance scene:** the fishing-boat sunset scene is built by a 200-line scene program and
@@ -181,9 +191,8 @@ More detail: [`docs/architecture/VISUAL_ENGINE.md`](docs/architecture/VISUAL_ENG
   material-shaded 3D renders with water, sky, shadows and reflections; it is **not** a photoreal
   path tracer and does not claim photographic realism. Quality depends on the scene the LLM
   writes. No external image API or pretrained generator is involved.
-* **Not a fishing-boat template:** nothing in the engine knows about boats. The boat lives only in
-  `examples/scene_programs/fishing_boat_sunset.py`; the same tools build castles, interiors,
-  vehicles, landscapes, etc.
+* **Not a fishing-boat template:** nothing in the engine knows about boats or castles. They live
+  only in `examples/scene_programs/`; the same tools build interiors, vehicles, landscapes, etc.
 
 ### Preserved earlier work (experimental, not on the default path)
 
@@ -205,8 +214,8 @@ src/zero_image/
   api/           scene_api.py (SceneAPI, dsl_reference) · pipeline.py (experimental diffusion API)
   mcp_server.py  MCP tools (official SDK v2)
   engine/ optimization/ generation/ training/ assets/ jobs/                        ← preserved GLD stack
-examples/scene_programs/fishing_boat_sunset.py
-scripts/         run_boat_acceptance.py · smoke_mcp.py · generate.py · train_*.py · hw_bench.py · inspect_image.py
+examples/scene_programs/  fishing_boat_sunset.py · castle_on_hill.py
+scripts/         run_boat_acceptance.py · minimal_mcp_client.py · smoke_mcp.py · generate.py · train_*.py · hw_bench.py · inspect_image.py
 tests/           unit (incl. test_visual_engine.py) · integration · e2e (MCP stdio)
 docs/            architecture/ · research/adr/ · benchmarks/ · installation/ · development/
 zero_image_mcp/  server launcher + MCP client configuration examples

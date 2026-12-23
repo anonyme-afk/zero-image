@@ -15,7 +15,9 @@
 - **Rewritten** MCP server (official SDK v2) with 19 tools; returns JSON + `image/png` content.
 - **Added** fishing-boat-at-sunset acceptance scene program, `scripts/run_boat_acceptance.py`
   (MCP stdio end-to-end loop), acceptance outputs, architecture doc, ADR-006, benchmarks §7.
-- **Added** `tests/unit/test_visual_engine.py` (38 tests) and rewritten MCP e2e tests → 65 tests.
+- **Added** generalisation example `examples/scene_programs/castle_on_hill.py` and a second,
+  SDK-free MCP client (`scripts/minimal_mcp_client.py`, raw JSON-RPC 2.0 over stdio).
+- **Added** `tests/unit/test_visual_engine.py` (38 tests) and rewritten MCP e2e tests → 66 tests.
 - **Preserved** the v0.2 Gaussian-Latent Diffusion stack as experimental/optional code and API.
 - Version bumped to 0.3.0.
 

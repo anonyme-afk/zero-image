@@ -199,3 +199,23 @@ glints; ACES + bloom + grade.
   boat-specific or subject-specific code.
 * The preserved Gaussian-Latent Diffusion stack (§3–§6) remains undertrained and is not used by
   the default workflow.
+
+### 7.5 Generalisation example — castle on a hill at dusk
+
+`examples/scene_programs/castle_on_hill.py`: heightfield hill (56×56 samples, analytic Gaussian
+hill + ridge + bumps), stone keep, 4 curtain walls, 48 merlons, 4 cylindrical towers with conical
+roofs and bands, gate arch/door/lamp, 12 emissive keep windows, flag pole + banner, 16 trees
+(trunk + cone crown), 10 rocks, reflective lake (96×96), cloudy dusk sky; 126 objects, 30 340
+triangles. Render 640×360: 15.1 s; 768×432: 15.8 s. Diagnostics at 640×360: mean luminance 0.481,
+std 0.138, edge density 0.0805, saturation 0.250, water fraction 21.2 %, sky 39.1 %.
+Mean sRGB: terrain (124,114,73) olive, sunlit wall (222,177,120), keep (189,143,96), brick roof
+(152,77,62), tower (130,93,83), water (113,85,79), sky (192,137,107). Example image:
+`assets/examples/castle_on_hill_sunset.png`.
+
+### 7.6 Second, independent MCP client
+
+`scripts/minimal_mcp_client.py` speaks raw newline-delimited JSON-RPC 2.0 over stdio without the
+MCP SDK: `initialize` -> `notifications/initialized` -> `tools/list` (19 tools) ->
+`tools/call` `get_engine_status`, `build_scene`, `render_scene`. Result: content types
+`['text', 'image']`, `image/png` block (41 216 base64 chars for a 160x120 render), diagnostics
+mean luminance 0.5245. Also run as `tests/e2e/test_minimal_jsonrpc_client.py` (4 e2e tests pass).

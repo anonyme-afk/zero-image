@@ -96,3 +96,27 @@ Chronological record of engineering experiments. Numbers are measured on the dev
   refine→export→status; run_scene_program + sandbox rejection). Full suite: 65 passed.
 - Docs updated: README, docs/architecture/VISUAL_ENGINE.md, ADR-006, benchmarks §7, ROADMAP,
   TASKS, CHANGELOG; version 0.3.0.
+
+## 2026-12 — v0.3: generalisation, second MCP client, palette fixes
+
+- Generalisation scene written as a scene program (`examples/scene_programs/castle_on_hill.py`):
+  heightfield hill (56×56, analytic gaussian hill + ridge + bumps), stone keep, 4 curtain walls,
+  48 merlons, 4 cylindrical towers with conical roofs and bands, gate arch/door/lamp, 12 emissive
+  keep windows, flag pole + banner, 16 trees (trunk + cone crown), 10 rocks, reflective lake,
+  cloudy dusk sky. 126 objects, 30 340 triangles.
+- First castle render was monochromatic orange-brown (mean saturation 0.485; terrain (146,90,45),
+  keep (198,120,47), water (167,96,60), sky (202,110,41)): key light and sky too saturated.
+  Rebalanced: key [1.0,0.74,0.52]@2.9, cool fill [0.55,0.68,1.0]@1.15, ambient 0.46, zenith
+  [0.16,0.22,0.44], horizon [0.82,0.54,0.40], cloud colors desaturated, grass/stone/roof albedos
+  separated. Result: terrain (124,114,73) olive, wall_s (222,177,120) sunlit stone, keep_roof
+  (152,77,62) brick, tower (130,93,83), water (113,85,79), sky (192,137,107); saturation 0.25.
+- Framing bug: tower roofs clipped at the top edge (apex projected above the frame) → camera moved
+  to [22,15,−30] target [0,7.6,0] fov 46 (apex now at y=52 of 360). Render 640×360 in 15.1 s;
+  768×432 in 15.8 s → `assets/examples/castle_on_hill_sunset.png`.
+- Second independent MCP client implemented without the SDK (`scripts/minimal_mcp_client.py`):
+  newline-delimited JSON-RPC 2.0 over stdio (initialize → notifications/initialized → tools/list
+  → tools/call). Verified: 19 tools listed, get_engine_status ok, build_scene ok, render_scene
+  returns content types ['text','image'] with image/png b64 (41 216 chars), diagnostics ok.
+  Added as `tests/e2e/test_minimal_jsonrpc_client.py`. e2e: 4 passed in 53.5 s.
+- Acceptance artefacts copied to tracked paths: `assets/examples/fishing_boat_*.png`,
+  `assets/examples/castle_on_hill_sunset.png`, `docs/benchmarks/fishing_boat_acceptance_report.json`.

@@ -24,8 +24,12 @@
       triangles, ocean, sunset sky, 13 materials) rendered through the real MCP loop
 - [x] `scripts/run_boat_acceptance.py`: MCP stdio end-to-end loop (program → render → inspect →
       modify → render → refine → export) with report + comparison sheet (~77 s)
-- [x] Tests: `tests/unit/test_visual_engine.py` (38 tests) + rewritten `tests/e2e/test_mcp_server.py`
-      (3 stdio tests incl. sandbox) → 65 tests pass
+- [x] Second, unrelated scene program `examples/scene_programs/castle_on_hill.py` (126 objects,
+      30 340 triangles, heightfield hill, towers, battlements, lake) → `assets/examples/castle_on_hill_sunset.png`
+- [x] Second independent MCP client without SDK (`scripts/minimal_mcp_client.py`, raw JSON-RPC 2.0
+      over stdio) → same server, same tools, image content block verified
+- [x] Tests: `tests/unit/test_visual_engine.py` (38 tests), rewritten `tests/e2e/test_mcp_server.py`
+      (3 stdio tests incl. sandbox) + `tests/e2e/test_minimal_jsonrpc_client.py` → 66 tests pass
 - [x] Docs: README, `docs/architecture/VISUAL_ENGINE.md`, ADR-006, benchmarks §7
 
 ### v0.2 — Gaussian-Latent Diffusion stack (preserved as experimental)
