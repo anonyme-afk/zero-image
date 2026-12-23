@@ -148,3 +148,38 @@ Chronological record of engineering experiments. Numbers are measured on the dev
   refine_render(high) → export_image) → outputs/final_tests/{apple,text}/ (01_render.png,
   02_refined_aa.png, report.json) + summary. Tracked copies: assets/examples/final_test_apple*.png,
   final_test_quote_text*.png, docs/benchmarks/final_generation_tests_report.json.
+
+
+## 2026-12 — v0.4: gradient-descent blob painter as primary path (LLM instructions -> blobs, no photo)
+
+- Requirement: ZERO-IMAGE must be built on the `gradient-descent-for-a-face` method (tens of
+  thousands of Gaussian colour blobs from noise, gradient descent) instead of 3D rendering, with
+  the LLM's instructions as input (no photo) and the blob painting as output.
+- Upstream repo checked: clone at research/upstream/gradient-descent-for-a-face is complete and
+  at the latest commit (ccabd0b, fetch -> origin/HEAD unchanged). Licence: still none
+  (`license: null`) -> studied only, no code copied; clean-room implementation continues.
+- New `src/zero_image/paint/`:
+  * `canvas.py`: sandboxed 2D canvas DSL (backgrounds solid/linear/radial; layers ellipse, rect,
+    polygon, line, noise fBm, vignette, grain; opacity, feather, blend normal/add/multiply/screen,
+    rotation; 2x supersampled masks; validation of layer types up front).
+  * `blobs.py`: BlobPaintConfig/Result, paint_target() wrapping generation.reconstruction,
+    default_snapshot_steps, filmstrip(), compare_sheet().
+  * `generation/reconstruction.py`: added snapshot_steps/snapshot_max_side + snapshots in result
+    (low-res previews: step 0 noise -> final).
+  * `visual/program.py`: sandbox generalised with `variable` (default "scene"; "canvas" for
+    canvas programs).
+- SceneAPI: run_canvas_program, paint_blobs, generate_blobs, list_paintings, get_painting,
+  get_canvas_reference; stores targets/ and paintings/ (+index.json, filmstrip, compare).
+- MCP server: 6 new tools (get_canvas_reference, paint_canvas, paint_blobs, generate_blobs,
+  list_paintings, get_painting) -> 25 tools total; paint_blobs returns JSON + painting + filmstrip.
+- Timing/quality measured: 96x96, 60 steps, 120 blobs -> 2.8 s, PSNR 17.2, SSIM 0.58;
+  128x128, 200 steps, 300->2500 blobs -> 35.6 s, PSNR 47.89, SSIM 0.996;
+  apple canvas 160x160, 240 steps, 300->3000 blobs -> 101.6 s, PSNR 30.24, SSIM 0.855,
+  loss 0.382->0.044; sunset canvas 192x128, 220 steps, 300->2800 blobs -> 87.4 s, PSNR 28.07,
+  SSIM 0.887, loss 0.279->0.020. Both via MCP `generate_blobs` returning 3 image blocks.
+- Bug fixed: compare_sheet returns an Image, not a path (Path.resolve AttributeError).
+- Tests: tests/unit/test_paint.py (7 tests: backgrounds/orientation, layers, blends, validation,
+  sandbox, blob learning from noise, filmstrip/compare) + e2e
+  test_mcp_canvas_and_blob_painter. Full suite: see final count below.
+- Artefacts: assets/examples/blob_apple_*.png, blob_sunset_*.png,
+  docs/benchmarks/blob_painting_*_report.json; scripts/run_blob_paint_tests.py.

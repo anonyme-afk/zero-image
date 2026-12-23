@@ -43,6 +43,10 @@ mcp = MCPServer(
         "render_scene to obtain a real raster PNG plus diagnostics. Inspect the image and the diagnostics, modify the "
         "scene (modify_scene / add_geometry / set_material / set_lighting / set_camera), render again, optionally "
         "refine_render and export_image. No external image generator is involved."
+        " BLOB PAINTER (gradient descent, no photo): call get_canvas_reference, write a 2D canvas program with "
+        "paint_canvas (or directly generate_blobs) and the engine learns your target from noise with thousands of "
+        "Gaussian blobs (sparse Adam, coarse-to-fine, crops, densification) and returns the blob-painted PNG, a "
+        "filmstrip and metrics."
     ),
 )
 
@@ -59,6 +63,17 @@ def _img_payload(payload: dict[str, Any]) -> list[Any]:
         except Exception as exc:  # noqa: BLE001
             payload = {**payload, "image_attach_error": str(exc)}
     return [_j(payload)]
+
+
+def _img_payload_multi(payload: dict[str, Any], paths: list[str | None]) -> list[Any]:
+    out: list[Any] = [_j(payload)]
+    for p in paths:
+        if p:
+            try:
+                out.append(MCPImage(path=p))
+            except Exception:  # noqa: BLE001
+                continue
+    return out
 
 
 async def _bg(fn, *args, **kwargs):
@@ -255,6 +270,83 @@ async def list_renders(scene_id: str | None = None, limit: int = 20) -> str:
         return _j(await _bg(get_api().list_renders, scene_id, limit))
     except Exception as exc:  # noqa: BLE001
         return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def get_canvas_reference() -> str:
+    """Return the complete machine-readable reference of the 2D canvas DSL used by paint_canvas / generate_blobs:
+    background (solid/linear/radial), layers (ellipse, rect, polygon, line, noise, vignette, grain), blend modes,
+    the sandbox rules and the recommended workflow (canvas program -> target -> gradient-descent blob painting)."""
+    try:
+        return _j(await _bg(get_api().get_canvas_reference))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def paint_canvas(code: str, name: str | None = None) -> list[Any]:
+    """Execute a sandboxed 2D canvas program written by you (pure Python + math; it must assign a dict named
+    `canvas`, see get_canvas_reference) and rasterise it into a target PNG. No photo is involved: the canvas is
+    your visual instructions. Returns the target_id + PNG image. Feed that target_id to paint_blobs."""
+    try:
+        res = await _bg(get_api().run_canvas_program, code, name)
+        return _img_payload(res)
+    except Exception as exc:  # noqa: BLE001
+        return [_err(exc)]
+
+
+@mcp.tool(structured_output=False)
+async def paint_blobs(source_id: str, steps: int = 200, n_initial: int = 300, n_max: int = 2500,
+                      seed: int = 7, max_seconds: float | None = None, quick: bool = False) -> list[Any]:
+    """Gradient-descent blob painter: starting from random Gaussian blobs (noise), learn the target image
+    (a target_id from paint_canvas or any render_id) with our differentiable rasteriser — sparse Adam,
+    coarse-to-fine stages, random crops, error-driven densification. Returns JSON metrics (PSNR/SSIM vs target,
+    blob count, loss curve, steps) + the blob-painted PNG + the filmstrip (step 0 noise -> final).
+    CPU guide: 128-160 px, 200-300 steps, 300-3000 blobs ~ 30-120 s; max_seconds can cap the run."""
+    try:
+        res = await _bg(get_api().paint_blobs, source_id, steps=steps, n_initial=n_initial, n_max=n_max,
+                        seed=seed, max_seconds=max_seconds, quick=quick)
+        paths = [res.get("path")]
+        if res.get("filmstrip"):
+            paths.append(res["filmstrip"])
+        payload = {**res, "filmstrip_path": res.get("filmstrip")}
+        return _img_payload_multi(payload, paths)
+    except Exception as exc:  # noqa: BLE001
+        return [_err(exc)]
+
+
+@mcp.tool(structured_output=False)
+async def generate_blobs(code: str, steps: int = 200, n_initial: int = 300, n_max: int = 2500,
+                         seed: int = 7, max_seconds: float | None = None, quick: bool = False,
+                         name: str | None = None) -> list[Any]:
+    """One-call pipeline: your 2D canvas program (instructions) -> target raster -> gradient-descent blob
+    painting from noise. Returns JSON + the blob-painted PNG + the filmstrip + the target PNG."""
+    try:
+        res = await _bg(get_api().generate_blobs, code, steps=steps, n_initial=n_initial, n_max=n_max,
+                        seed=seed, max_seconds=max_seconds, quick=quick, name=name)
+        paths = [res.get("path"), res.get("filmstrip"), res.get("target_path")]
+        return _img_payload_multi(res, paths)
+    except Exception as exc:  # noqa: BLE001
+        return [_err(exc)]
+
+
+@mcp.tool(structured_output=False)
+async def list_paintings(limit: int = 20) -> str:
+    """List stored blob paintings (newest first) with PSNR/SSIM, blob count and steps."""
+    try:
+        return _j(await _bg(get_api().list_paintings, limit))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def get_painting(painting_id: str) -> list[Any]:
+    """Return a stored blob painting (PNG image) with its metrics, history and file paths."""
+    try:
+        res = await _bg(get_api().get_painting, painting_id)
+        return _img_payload(res)
+    except Exception as exc:  # noqa: BLE001
+        return [_err(exc)]
 
 
 @mcp.tool(structured_output=False)

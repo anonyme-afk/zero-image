@@ -1,18 +1,57 @@
 # ZERO-IMAGE
 
-**A model-agnostic visual construction and 3D rendering engine controlled by any LLM through MCP.**
+**A model-agnostic visual engine controlled by any LLM through MCP: gradient-descent Gaussian blob painter + 3D construction renderer.**
 
 > The connected LLM is the creative brain. ZERO-IMAGE is the visual engine. MCP is the bridge.
+
+## Primary path — gradient-descent blob painter (no photo goes in)
+
+You (the LLM) write **visual instructions** as a small sandboxed Python *2D canvas program*; ZERO-IMAGE
+rasterises them into a target image, then **tens of thousands of soft Gaussian colour blobs start from
+noise and learn that target by gradient descent** — the method of
+[`sirioberati/gradient-descent-for-a-face`](https://github.com/sirioberati/gradient-descent-for-a-face)
+(clean-room re-implementation: sparse Adam, coarse-to-fine stages, random crops, error-driven
+densification, snapshots). The output PNG is literally blobs of colour painted by code.
+
+```
+LLM canvas program (instructions, sandboxed Python)   ←  no photo, no diffusion model, no external API
+        │  paint_canvas / generate_blobs
+        ▼
+canvas.py → target raster (target_<id>.png)
+        │  paint_blobs
+        ▼
+gradient-descent blob painter: 300 → 3 000 blobs from noise, 240 steps
+        ▼
+blob painting PNG + filmstrip (step 0 noise → final) + compare sheet + PSNR/SSIM/loss metrics
+```
+
+Measured through the real MCP server (`python scripts/run_blob_paint_tests.py`):
+
+| Canvas program (LLM instructions) | Target | Steps | Blobs | Time (CPU) | PSNR | SSIM |
+|---|---|---|---|---|---|---|
+| `examples/canvas_programs/apple_2d.py` | 160×160 | 240 | 300 → 3 000 | 101.6 s | 30.24 dB | 0.855 |
+| `examples/canvas_programs/sunset_mountains.py` | 192×128 | 220 | 300 → 2 800 | 87.4 s | 28.07 dB | 0.887 |
+
+Images: `assets/examples/blob_apple_{target,painting,filmstrip}.png`, `blob_sunset_*`.Details:
+[`docs/architecture/BLOB_PAINTER.md`](docs/architecture/BLOB_PAINTER.md), ADR-007.
+
+> Licence note: the upstream repository declares **no licence**; it is cloned unmodified under
+> `research/upstream/` (git-ignored) for study only and **no upstream code was copied**.
+
+---
+
+## Second path — 3D visual construction engine
 
 You (an AI agent) receive a natural-language request, reason about the image, design the scene,
 and send it to ZERO-IMAGE through the Model Context Protocol — as a declarative **scene JSON DSL**
 or as a **sandboxed Python scene program** you write yourself. ZERO-IMAGE builds the meshes,
 materials, procedural textures, lights, procedural sky/clouds and a displaced ocean, rasterises a
 z-buffered G-buffer in numpy, and returns a **real raster PNG** plus measurable diagnostics.
-Inspect it, modify the persistent scene, render again, refine and export.
+Inspect it, modify the persistent scene, render again, refine and export. Any `render_id` can
+also be fed to `paint_blobs` to repaint it as gradient-descent blobs.
 
 No external image-generation API. No pretrained image-generation weights. No SVG, no CSS, no
-hard-coded demonstration image. Every pixel is computed by the renderer in this repository.
+hard-coded demonstration image. Every pixel is computed in this repository.
 
 ---
 
@@ -47,7 +86,8 @@ hard-coded demonstration image. Every pixel is computed by the renderer in this 
 ```bash
 python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[mcp,dev]"
-pytest -q                                           # 66 tests
+pytest -q                                           # full suite
+python scripts/run_blob_paint_tests.py             # LLM canvas → target → blob painting via MCP (~3 min CPU)
 ```
 
 Run the MCP server (stdio):
@@ -75,6 +115,11 @@ Register it in any MCP-compatible host (Claude Desktop, Claude Code, GPT/DeepSee
 
 | Tool | Purpose |
 |---|---|
+| `get_canvas_reference` | reference of the 2D canvas DSL (backgrounds, layers, blends, sandbox, workflow) |
+| `paint_canvas` | execute a sandboxed LLM canvas program → target PNG (`target_id`) |
+| `paint_blobs` | gradient-descent blob painting of a target or render → PNG + filmstrip + PSNR/SSIM/loss |
+| `generate_blobs` | one call: canvas program → target → blob painting (JSON + painting + filmstrip + target) |
+| `list_paintings` / `get_painting` | blob painting history and retrieval |
 | `get_engine_status` | capabilities, renderer features, scenes/renders counts |
 | `get_scene_dsl_reference` | machine-readable reference of the whole scene DSL (generators, materials, lights, water, post, operations) |
 | `build_scene` | create a persistent scene from a scene JSON |
@@ -193,7 +238,7 @@ More detail: [`docs/architecture/VISUAL_ENGINE.md`](docs/architecture/VISUAL_ENG
 
 ## Honest status
 
-* **Software:** complete and tested (66 tests: unit, integration, MCP e2e over stdio with the official SDK client and a raw JSON-RPC client).
+* **Software:** complete and tested (74 tests: unit, integration, MCP e2e over stdio with the official SDK client and a raw JSON-RPC client).
 * **Renderer:** CPU software rasteriser (numpy). 768×432 with ~34 k triangles and 120×120 ocean
   renders in ~12 s on the dev machine; 2× SSAA refinement ≈ 50 s.
 * **Acceptance scene:** the fishing-boat sunset scene is built by a 200-line scene program and
@@ -223,18 +268,22 @@ old API (`zero_image.api.ZeroImageAPI`).
 
 ```
 src/zero_image/
-  visual/        mathutil.py · meshgen.py · scene.py · renderer.py · program.py   ← main engine
+  paint/         canvas.py (2D LLM canvas DSL) · blobs.py (gradient-descent blob painter)  ← primary path
+  visual/        mathutil.py · meshgen.py · scene.py · renderer.py · program.py   ← 3D construction engine
   api/           scene_api.py (SceneAPI, dsl_reference) · pipeline.py (experimental diffusion API)
-  mcp_server.py  MCP tools (official SDK v2)
-  engine/ optimization/ generation/ training/ assets/ jobs/                        ← preserved GLD stack
-examples/scene_programs/  fishing_boat_sunset.py · castle_on_hill.py
-scripts/         run_boat_acceptance.py · minimal_mcp_client.py · smoke_mcp.py · generate.py · train_*.py · hw_bench.py · inspect_image.py
-tests/           unit (incl. test_visual_engine.py) · integration · e2e (MCP stdio)
-docs/            architecture/ · research/adr/ · benchmarks/ · installation/ · development/
+  mcp_server.py  MCP tools (official SDK v2, 25 tools)
+  engine/ optimization/ generation/ training/ assets/ jobs/                        ← differentiable rasteriser,
+                 sparse Adam, densification, coarse-to-fine crops, Mode A reconstruction, GLD stack
+examples/canvas_programs/  apple_2d.py · sunset_mountains.py
+examples/scene_programs/   fishing_boat_sunset.py · castle_on_hill.py · apple.py · quote_text.py
+scripts/         run_blob_paint_tests.py · run_generation_tests.py · run_boat_acceptance.py · minimal_mcp_client.py
+                 smoke_mcp.py · generate.py · train_*.py · hw_bench.py · inspect_image.py
+tests/           unit (incl. test_paint.py, test_visual_engine.py) · integration · e2e (MCP stdio)
+docs/            architecture/ (BLOB_PAINTER.md, VISUAL_ENGINE.md) · research/adr/ · benchmarks/ · installation/ · development/
 zero_image_mcp/  server launcher + MCP client configuration examples
 experiments/ae/  GLD checkpoints, logs, validation grids
-outputs/         acceptance renders and reports (generated)
-research/        upstream clone (study only) · legacy_procedural/ (retired v1 engine)
+outputs/         acceptance renders, blob tests and reports (generated)
+research/        upstream clone (study only, git-ignored) · legacy_procedural/ (retired v1 engine)
 ```
 
 ## Development
@@ -248,6 +297,7 @@ python scripts/inspect_image.py image.png
 
 ## Documentation
 
+* [Blob painter architecture](docs/architecture/BLOB_PAINTER.md) · [ADR-007](docs/research/adr/ADR-007-blob-painter-text-to-blobs.md)
 * [Visual engine architecture](docs/architecture/VISUAL_ENGINE.md)
 * [ADR-006 — visual construction engine](docs/research/adr/ADR-006-visual-construction-engine.md)
 * [ADRs](docs/research/adr/) · [architecture decision record](docs/research/ARCHITECTURE_DECISION.md)

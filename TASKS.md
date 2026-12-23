@@ -1,6 +1,12 @@
-# TASKS — current state (v0.3.0)
+# TASKS — current state (v0.4.0)
 
 ## Completed
+
+### v0.4 — blob painter (primary)
+- [x] 2D canvas DSL + sandbox (`paint/canvas.py`), blob painter (`paint/blobs.py`),
+      snapshots in reconstruction, 6 new MCP tools, tests, examples, docs, ADR-007.
+- [x] Examples generated through MCP: apple (PSNR 30.24 / SSIM 0.855, 3000 blobs, 101.6 s),
+      sunset (PSNR 28.07 / SSIM 0.887, 2800 blobs, 87.4 s).
 - Visual construction engine: scene DSL, 14 mesh generators, CPU software renderer (G-buffer,
   shadows, planar water reflection, procedural sky/clouds, PBR-ish shading, textures, ocean waves,
   foam, ACES/bloom/grade), diagnostics.

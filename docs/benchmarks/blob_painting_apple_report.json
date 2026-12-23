@@ -1,0 +1,277 @@
+{
+ "name": "apple",
+ "program": "examples\\canvas_programs\\apple_2d.py",
+ "seconds": 101.6,
+ "steps": 240,
+ "n_initial": 300,
+ "n_max": 3000,
+ "seed": 7,
+ "painting_id": "blob_3392bcde51",
+ "target_id": "target_25b8ae72ce",
+ "metrics": {
+  "psnr": 30.24,
+  "ssim": 0.8551,
+  "l1": 0.01741,
+  "steps_completed": 240,
+  "n_splats": 3000,
+  "width": 160,
+  "height": 160,
+  "stopped_early": false,
+  "elapsed_seconds": 100.01,
+  "mode": "blob_painting",
+  "blob_count": 3000,
+  "loss_first": 0.38186,
+  "loss_last": 0.04441
+ },
+ "target_diagnostics": {
+  "width": 160,
+  "height": 160,
+  "layers": 14,
+  "mean_luminance": 0.1316,
+  "std_luminance": 0.1013,
+  "mean_saturation": 0.1518
+ },
+ "images_attached": 3,
+ "history": [
+  {
+   "step": 1,
+   "n_splats": 300,
+   "loss": 0.38186,
+   "stage": "coarse"
+  },
+  {
+   "step": 7,
+   "n_splats": 300,
+   "loss": 0.34572,
+   "stage": "coarse"
+  },
+  {
+   "step": 13,
+   "n_splats": 300,
+   "loss": 0.31132,
+   "stage": "coarse"
+  },
+  {
+   "step": 19,
+   "n_splats": 300,
+   "loss": 0.274,
+   "stage": "coarse"
+  },
+  {
+   "step": 25,
+   "n_splats": 300,
+   "loss": 0.30967,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 31,
+   "n_splats": 300,
+   "loss": 0.28436,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 37,
+   "n_splats": 300,
+   "loss": 0.21948,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 43,
+   "n_splats": 300,
+   "loss": 0.23383,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 49,
+   "n_splats": 300,
+   "loss": 0.17863,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 55,
+   "n_splats": 300,
+   "loss": 0.12796,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 61,
+   "n_splats": 300,
+   "loss": 0.16666,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 67,
+   "n_splats": 300,
+   "loss": 0.1203,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 73,
+   "n_splats": 300,
+   "loss": 0.12696,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 79,
+   "n_splats": 300,
+   "loss": 0.07857,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 85,
+   "n_splats": 1017,
+   "loss": 0.10755,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 91,
+   "n_splats": 1017,
+   "loss": 0.09711,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 97,
+   "n_splats": 1017,
+   "loss": 0.07321,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 103,
+   "n_splats": 1145,
+   "loss": 0.05126,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 109,
+   "n_splats": 1145,
+   "loss": 0.06933,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 115,
+   "n_splats": 1320,
+   "loss": 0.0494,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 121,
+   "n_splats": 1495,
+   "loss": 0.04513,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 127,
+   "n_splats": 1495,
+   "loss": 0.06359,
+   "stage": "crops-coarse"
+  },
+  {
+   "step": 133,
+   "n_splats": 1670,
+   "loss": 0.04199,
+   "stage": "crops-fine"
+  },
+  {
+   "step": 139,
+   "n_splats": 1670,
+   "loss": 0.06927,
+   "stage": "crops-fine"
+  },
+  {
+   "step": 145,
+   "n_splats": 1845,
+   "loss": 0.03372,
+   "stage": "crops-fine"
+  },
+  {
+   "step": 151,
+   "n_splats": 2020,
+   "loss": 0.0382,
+   "stage": "crops-fine"
+  },
+  {
+   "step": 157,
+   "n_splats": 2020,
+   "loss": 0.04656,
+   "stage": "crops-fine"
+  },
+  {
+   "step": 163,
+   "n_splats": 2195,
+   "loss": 0.03685,
+   "stage": "crops-fine"
+  },
+  {
+   "step": 169,
+   "n_splats": 2195,
+   "loss": 0.04613,
+   "stage": "crops-fine"
+  },
+  {
+   "step": 175,
+   "n_splats": 2370,
+   "loss": 0.03587,
+   "stage": "crops-fine"
+  },
+  {
+   "step": 181,
+   "n_splats": 2545,
+   "loss": 0.03172,
+   "stage": "crops-fine"
+  },
+  {
+   "step": 187,
+   "n_splats": 2545,
+   "loss": 0.04454,
+   "stage": "crops-fine"
+  },
+  {
+   "step": 193,
+   "n_splats": 2720,
+   "loss": 0.03423,
+   "stage": "crops-fine"
+  },
+  {
+   "step": 199,
+   "n_splats": 2720,
+   "loss": 0.04945,
+   "stage": "crops-fine"
+  },
+  {
+   "step": 205,
+   "n_splats": 2895,
+   "loss": 0.04818,
+   "stage": "crops-fine"
+  },
+  {
+   "step": 211,
+   "n_splats": 3000,
+   "loss": 0.03115,
+   "stage": "crops-fine"
+  },
+  {
+   "step": 217,
+   "n_splats": 3000,
+   "loss": 0.04908,
+   "stage": "crops-fine"
+  },
+  {
+   "step": 223,
+   "n_splats": 3000,
+   "loss": 0.03298,
+   "stage": "crops-fine"
+  },
+  {
+   "step": 229,
+   "n_splats": 3000,
+   "loss": 0.04616,
+   "stage": "crops-fine"
+  },
+  {
+   "step": 235,
+   "n_splats": 3000,
+   "loss": 0.04572,
+   "stage": "crops-fine"
+  }
+ ]
+}

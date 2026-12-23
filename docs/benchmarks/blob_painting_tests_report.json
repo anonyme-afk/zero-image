@@ -1,0 +1,46 @@
+{
+ "tests": [
+  {
+   "name": "apple",
+   "seconds": 101.6,
+   "steps": 240,
+   "metrics": {
+    "psnr": 30.24,
+    "ssim": 0.8551,
+    "l1": 0.01741,
+    "steps_completed": 240,
+    "n_splats": 3000,
+    "width": 160,
+    "height": 160,
+    "stopped_early": false,
+    "elapsed_seconds": 100.01,
+    "mode": "blob_painting",
+    "blob_count": 3000,
+    "loss_first": 0.38186,
+    "loss_last": 0.04441
+   },
+   "images_attached": 3
+  },
+  {
+   "name": "sunset",
+   "seconds": 87.36,
+   "steps": 220,
+   "metrics": {
+    "psnr": 28.07,
+    "ssim": 0.8874,
+    "l1": 0.02065,
+    "steps_completed": 220,
+    "n_splats": 2800,
+    "width": 192,
+    "height": 128,
+    "stopped_early": false,
+    "elapsed_seconds": 85.87,
+    "mode": "blob_painting",
+    "blob_count": 2800,
+    "loss_first": 0.2787,
+    "loss_last": 0.02036
+   },
+   "images_attached": 3
+  }
+ ]
+}

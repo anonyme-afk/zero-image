@@ -215,7 +215,7 @@ Mean sRGB: terrain (124,114,73) olive, sunlit wall (222,177,120), keep (189,143,
 ### 7.6 Second, independent MCP client
 
 `scripts/minimal_mcp_client.py` speaks raw newline-delimited JSON-RPC 2.0 over stdio without the
-MCP SDK: `initialize` -> `notifications/initialized` -> `tools/list` (19 tools) ->
+MCP SDK: `initialize` -> `notifications/initialized` -> `tools/list` (25 tools) ->
 `tools/call` `get_engine_status`, `build_scene`, `render_scene`. Result: content types
 `['text', 'image']`, `image/png` block (41 216 base64 chars for a 160x120 render), diagnostics
 mean luminance 0.5245. Also run as `tests/e2e/test_minimal_jsonrpc_client.py` (4 e2e tests pass).
@@ -241,3 +241,30 @@ Line 1 "UNE IMAGE" 9 631 px (rows 148–237), line 2 "VAUT MILLE MOTS" 13 039 px
 Readability was verified internally by block-mean ASCII of the rendered luminance (glyph by glyph),
 which also caught a mirrored-render bug before the final run. Images:
 `assets/examples/final_test_apple.png`, `assets/examples/final_test_quote_text.png`.
+
+
+---
+
+## 8. v0.4 — Gradient-descent blob painter (primary path: LLM instructions -> blobs, no photo)
+
+Method: clean-room re-implementation of the `gradient-descent-for-a-face` loop (random Gaussian
+blobs from noise, differentiable rasteriser, sparse Adam, coarse-to-fine, random crops,
+error-driven densification). Input = 2D canvas program written by the LLM (no photo); output =
+blob painting. Driven through the real MCP server (`scripts/run_blob_paint_tests.py`).
+
+| Test (canvas program) | Target | Steps | Blobs | Time (CPU) | PSNR vs target | SSIM | Loss first -> last |
+|---|---|---|---|---|---|---|---|
+| `examples/canvas_programs/apple_2d.py` | 160x160 | 240 | 300 -> 3 000 | 101.6 s | 30.24 dB | 0.855 | 0.382 -> 0.044 |
+| `examples/canvas_programs/sunset_mountains.py` | 192x128 | 220 | 300 -> 2 800 | 87.4 s | 28.07 dB | 0.887 | 0.279 -> 0.020 |
+
+* `generate_blobs` returned JSON + 3 image content blocks (blob painting, filmstrip, target).
+* Filmstrips: step 0 (300 random blobs = noise), 1, 12, 36, 72, 120 (1 405 blobs), 168 (2 105),
+  204 (2 805), 240 (3 000) for the apple.
+* Earlier sanity run: 128x128, 200 steps, 300 -> 2 500 blobs, 35.6 s, PSNR 47.89, SSIM 0.996.
+* Artefacts: `assets/examples/blob_apple_{target,painting,filmstrip}.png`,
+  `assets/examples/blob_sunset_{target,painting,filmstrip}.png`,
+  `docs/benchmarks/blob_painting_*_report.json`.
+* Canvas rasterisation (2D layers, 14-17 layers, 160-192 px): < 0.1 s.
+* CPU budget observed: ~0.4 s/step at 160 px with ~2 000 blobs. The upstream demo (50 400 blobs,
+  3 540 steps, 1200 px) requires GPU-class hardware; the same code path scales with the
+  `steps`, `n_initial`, `n_max` parameters.

@@ -12,7 +12,8 @@ REQUIRED_TOOLS = {
     "get_engine_status", "get_scene_dsl_reference", "build_scene", "run_scene_program", "get_scene",
     "list_scenes", "delete_scene", "modify_scene", "add_geometry", "set_material", "set_lighting",
     "set_camera", "render_scene", "inspect_render", "refine_render", "export_image", "list_renders",
-    "get_generation_status", "cancel_generation",
+    "get_generation_status", "cancel_generation", "get_canvas_reference", "paint_canvas", "paint_blobs",
+    "generate_blobs", "list_paintings", "get_painting",
 }
 
 SIMPLE_SCENE = {
@@ -157,4 +158,45 @@ def test_mcp_run_scene_program_and_sandbox(tmp_path):
             bad = await client.call_tool("run_scene_program", {"code": "import os\nscene = {}"})
             err = json.loads(_texts(bad)[0])
             assert err["status"] == "error" and "not allowed" in err["error"]
+    asyncio.run(run())
+
+
+def test_mcp_canvas_and_blob_painter(tmp_path):
+    canvas_code = '''
+canvas = {"name": "mcp canvas", "width": 48, "height": 48,
+          "background": {"type": "linear", "p0": [0, 0], "p1": [0, 1],
+                         "colors": [[0.05, 0.05, 0.1], [0.9, 0.5, 0.2]]},
+          "layers": [{"type": "ellipse", "center": [0.5, 0.55], "radii": [0.25, 0.25],
+                      "color": [0.85, 0.15, 0.1], "feather": 0.1}]}
+'''
+
+    async def run():
+        async with Client(_server_params(tmp_path)) as client:
+            ref = json.loads(_texts(await client.call_tool("get_canvas_reference", {}))[0])
+            assert "ellipse" in ref["layers"] and ref["program_variable"] == "canvas"
+
+            pc = await client.call_tool("paint_canvas", {"code": canvas_code})
+            assert len(_images(pc)) == 1
+            tgt = json.loads(_texts(pc)[0])
+            assert tgt["status"] == "created" and tgt["width"] == 48 and Path(tgt["path"]).exists()
+
+            gb = await client.call_tool("generate_blobs", {"code": canvas_code, "steps": 10, "n_initial": 20,
+                                                             "n_max": 30, "seed": 3})
+            imgs = _images(gb)
+            payload = json.loads(_texts(gb)[0])
+            assert payload["status"] == "painted"
+            assert len(imgs) == 3  # blob painting + filmstrip + target
+            m = payload["metrics"]
+            assert m["steps_completed"] == 10 and m["n_splats"] >= 20 and m["psnr"] > 3.0
+            assert payload["filmstrip"] and Path(payload["filmstrip"]).exists()
+            assert payload["compare"] and Path(payload["compare"]).exists()
+
+            lst = json.loads(_texts(await client.call_tool("list_paintings", {}))[0])
+            assert lst["count"] >= 1 and lst["paintings"][0]["painting_id"] == payload["painting_id"]
+            gp = await client.call_tool("get_painting", {"painting_id": payload["painting_id"]})
+            assert len(_images(gp)) == 1
+
+            bad = await client.call_tool("paint_canvas", {"code": "import os\ncanvas = {}"})
+            err = json.loads(_texts(bad)[0])
+            assert err["status"] == "error"
     asyncio.run(run())

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 — Gradient-descent blob painter (LLM instructions -> blobs, no photo)
+- **Added** `zero_image.paint`: 2D canvas DSL (sandboxed LLM program -> target raster) and the
+  gradient-descent blob painter (Gaussian blobs from noise, sparse Adam, coarse-to-fine, crops,
+  error-driven densification, snapshots/filmstrip, compare sheet).
+- **Added** MCP tools: `get_canvas_reference`, `paint_canvas`, `paint_blobs`, `generate_blobs`,
+  `list_paintings`, `get_painting` (25 tools total); persistent targets/ and paintings/ stores.
+- **Added** snapshots to `ReconstructionConfig` (step 0 noise -> final filmstrip).
+- **Generalised** the sandbox to any output variable (`scene` or `canvas`).
+- **Added** canvas examples (`apple_2d.py`, `sunset_mountains.py`), `scripts/run_blob_paint_tests.py`,
+  example images (targets, paintings, filmstrips) and reports; docs: `docs/architecture/BLOB_PAINTER.md`,
+  ADR-007, benchmarks §8.
+- **Added** tests: `tests/unit/test_paint.py` (7) and MCP e2e canvas/blob test.
+
 ## 0.3.1 — Final generation tests (apple, readable sentence)
 - **Added** procedural texture `mottle` (fBm mottling + warm hue streaks) for organic surfaces.
 - **Changed** `refine_render` supersampling buffer cap 1536 → 3072 px (2× SSAA up to 1280×640 /

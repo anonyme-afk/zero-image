@@ -1,6 +1,20 @@
-# ZERO-IMAGE Roadmap — v0.3.0 (model-agnostic visual construction engine)
+# ZERO-IMAGE Roadmap — v0.4.0 (gradient-descent blob painter + visual construction engine)
 
 ## Done
+
+### v0.4 — gradient-descent blob painter (primary path)
+- [x] ADR-007: blob painter from LLM instructions (no photo) becomes the primary generation path
+- [x] 2D canvas DSL (sandboxed LLM program → target raster): backgrounds solid/linear/radial,
+      layers ellipse/rect/polygon/line/noise/vignette/grain, opacity/feather/rotation/blend
+- [x] Blob painter: random Gaussian blobs from noise → differentiable rasteriser → L1+SSIM →
+      sparse Adam → coarse-to-fine stages → random crops → error-driven densification → snapshots
+- [x] MCP tools: get_canvas_reference, paint_canvas, paint_blobs, generate_blobs, list_paintings,
+      get_painting (25 tools); paint_blobs also accepts any render_id as source
+- [x] Snapshots/filmstrip (step 0 noise → final) + compare sheet + PSNR/SSIM/loss metrics
+- [x] Examples: apple_2d canvas → 160×160, 240 steps, 300→3000 blobs, 101.6 s, PSNR 30.24,
+      SSIM 0.855; sunset_mountains canvas → 192×128, 220 steps, 300→2800 blobs, 87.4 s,
+      PSNR 28.07, SSIM 0.887 (both via MCP generate_blobs)
+- [x] Tests: tests/unit/test_paint.py (7) + MCP e2e canvas/blob test
 
 ### v0.3 — visual construction engine (primary path)
 - [x] ADR-006: LLM-directed visual construction replaces diffusion as the default workflow

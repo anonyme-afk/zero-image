@@ -115,13 +115,23 @@ class SceneAPI:
         self.renders_dir = self.output_dir / "renders"
         self.renders_dir.mkdir(parents=True, exist_ok=True)
         self.index_path = self.renders_dir / "index.json"
+        self.targets_dir = self.output_dir / "targets"
+        self.targets_dir.mkdir(parents=True, exist_ok=True)
+        self.targets_index = self.targets_dir / "index.json"
+        self.paintings_dir = self.output_dir / "paintings"
+        self.paintings_dir.mkdir(parents=True, exist_ok=True)
+        self.paintings_index = self.paintings_dir / "index.json"
         self._lock = threading.Lock()
         self._renders: dict[str, dict[str, Any]] = {}
-        if self.index_path.exists():
-            try:
-                self._renders = json.loads(self.index_path.read_text(encoding="utf-8"))
-            except Exception:  # noqa: BLE001
-                self._renders = {}
+        self._targets: dict[str, dict[str, Any]] = {}
+        self._paintings: dict[str, dict[str, Any]] = {}
+        for attr, path in (("_renders", self.index_path), ("_targets", self.targets_index),
+                           ("_paintings", self.paintings_index)):
+            if path.exists():
+                try:
+                    setattr(self, attr, json.loads(path.read_text(encoding="utf-8")))
+                except Exception:  # noqa: BLE001
+                    setattr(self, attr, {})
         self.jobs = JobManager(max_workers=max_workers)
 
     # ------------------------------------------------------------------ helpers
@@ -157,7 +167,12 @@ class SceneAPI:
             "capabilities": ["build_scene", "run_scene_program", "modify_scene", "add_geometry", "set_material",
                              "set_lighting", "set_camera", "render_scene", "inspect_render", "refine_render",
                              "export_image", "get_scene", "get_scene_dsl_reference", "list_scenes", "list_renders",
-                             "delete_scene"],
+                             "delete_scene", "get_canvas_reference", "paint_canvas", "paint_blobs",
+                             "generate_blobs", "list_paintings", "get_painting"],
+            "blob_painter": {"method": "gradient descent on Gaussian blobs from noise (clean-room re-implementation "
+                                       "of the gradient-descent-for-a-face method: sparse Adam, coarse-to-fine, crops, "
+                                       "error-driven densification)", "input": "LLM 2D canvas program (no photo)",
+                             "output": "blob painting PNG + filmstrip + metrics"},
             "renderer": {"type": "software rasteriser (numpy)", "features": ["z-buffer G-buffer", "perspective camera",
                                                                               "near-plane clipping", "shadow maps (PCF)", "planar water reflection",
                                                                               "procedural sky + clouds", "procedural textures", "PBR-ish shading",
@@ -368,6 +383,151 @@ class SceneAPI:
             self._save_index()
         return {"status": "refined", "render_id": rid, "source_render_id": render_id, "path": newrec["path"],
                 "mode": md, "refinement": metrics, "diagnostics": newrec["diagnostics"]}
+
+    # ------------------------------------------------------------------ blob painter
+    def _save_store_index(self, path: Path, data: dict[str, Any]) -> None:
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, indent=1, default=str), encoding="utf-8")
+        tmp.replace(path)
+
+    def get_canvas_reference(self) -> dict[str, Any]:
+        """Machine-readable reference of the 2D canvas DSL used by paint_canvas."""
+        return {
+            "description": "2D procedural canvas written by the LLM (sandboxed Python program that assigns a dict "
+                           "named `canvas`). It is rasterised to a target image; the blob painter then learns that "
+                           "target with thousands of Gaussian blobs from noise by gradient descent. No photo enters.",
+            "program_variable": "canvas",
+            "sandbox": "math module + safe builtins only; no imports, no I/O, no dunder attributes; 10 s timeout.",
+            "coords": "x: 0..1 left->right, y: 0..1 top->bottom; colours [r,g,b] in 0..1 (sRGB) or 0..255.",
+            "canvas_keys": {"name": "string", "width": "32..1024 px", "height": "32..1024 px",
+                            "background": "solid | linear | radial", "layers": "list of up to 400 layer objects"},
+            "background": {
+                "solid": {"type": "solid", "color": "[r,g,b]"},
+                "linear": {"type": "linear", "p0": "[x,y]", "p1": "[x,y]", "colors": "[[r,g,b], ...] 1..16 stops"},
+                "radial": {"type": "radial", "center": "[x,y]", "radii": "[rx,ry]", "colors": "[[r,g,b], ...]"},
+            },
+            "layers": {
+                "ellipse": {"center": "[x,y]", "radii": "[rx,ry]", "rotation": "degrees", "color": "[r,g,b]",
+                            "opacity": "0..1", "feather": "0..1 (soft edge)", "blend": "normal|add|multiply|screen"},
+                "rect": {"center": "[x,y]", "size": "[w,h]", "rotation": "degrees", "color": "[r,g,b]", "opacity": 1,
+                         "feather": 0, "blend": "normal"},
+                "polygon": {"points": "[[x,y], ...] >=3 points", "color": "[r,g,b]", "opacity": 1, "feather": 0,
+                            "blend": "normal"},
+                "line": {"points": "[[x,y], ...]", "width": "fraction of min(W,H)", "color": "[r,g,b]", "opacity": 1,
+                         "feather": 0, "closed": False, "blend": "normal"},
+                "noise": {"scale": 6.0, "amount": 0.05, "octaves": 4, "seed": 1.0, "color": "optional [r,g,b]"},
+                "vignette": {"amount": 0.3, "inner": 0.45, "outer": 1.0},
+                "grain": {"amount": 0.01, "seed": 0},
+            },
+            "workflow": [
+                "1. paint_canvas(code) -> target image rasterised from your canvas program (target_id).",
+                "2. paint_blobs(target_id, steps, n_initial, n_max, seed) -> gradient-descent blob painting + filmstrip.",
+                "   (or generate_blobs(code, ...) to do both in one call)",
+                "3. Inspect the PNG + metrics (PSNR/SSIM vs target, blob count, loss curve) and iterate.",
+            ],
+            "tips": [
+                "Build the picture back-to-front: background gradient, large shapes, mid details, small highlights, "
+                "then vignette/grain.",
+                "Use feather for soft shading and blend='add' for highlights/glows, 'multiply' for shadows.",
+                "Use loops/functions in the program to generate many shapes (e.g. rows of windows, petals, stars).",
+                "Blob painting time grows with steps x blob count x resolution; on CPU 128-160 px with 200-300 steps "
+                "and 300-3000 blobs takes ~30-120 s.",
+            ],
+        }
+
+    def run_canvas_program(self, code: str, name: str | None = None, timeout: float = 10.0) -> dict[str, Any]:
+        """Execute a sandboxed 2D canvas program and store the rasterised target image."""
+        from zero_image.paint.canvas import execute_canvas_program, render_canvas
+        data, printed = execute_canvas_program(code, timeout=timeout)
+        if name:
+            data["name"] = name
+        img, diag = render_canvas(data)
+        tid = "target_" + secrets.token_hex(5)
+        path = self.targets_dir / f"{tid}.png"
+        img.save(path)
+        rec = {"target_id": tid, "name": str(data.get("name", "canvas"))[:120], "path": str(path.resolve()),
+               "width": img.width, "height": img.height, "diagnostics": diag, "created_at": _time.time(),
+               "printed": printed}
+        with self._lock:
+            self._targets[tid] = rec
+            self._save_store_index(self.targets_index, self._targets)
+        return {"status": "created", **rec}
+
+    def _source_image(self, source_id: str):
+        rec = self._targets.get(source_id) or self._renders.get(source_id)
+        if rec is None:
+            raise SceneError(f"unknown target/render id {source_id!r}")
+        p = Path(rec["path"])
+        if not p.exists():
+            raise SceneError(f"image file missing for {source_id!r}: {p}")
+        return Image.open(p).convert("RGB"), rec
+
+    def paint_blobs(self, source_id: str, *, steps: int = 200, n_initial: int = 300, n_max: int = 2500,
+                    seed: int = 7, width: int | None = None, height: int | None = None,
+                    max_seconds: float | None = None, quick: bool = False, snapshots: bool = True) -> dict[str, Any]:
+        """Learn a stored target/render with Gaussian blobs from noise by gradient descent."""
+        from zero_image.paint.blobs import (BlobPaintConfig, compare_sheet, default_snapshot_steps, paint_target,
+                                            save_filmstrip)
+        img, src_rec = self._source_image(source_id)
+        if width and height:
+            img = img.resize((int(width), int(height)), Image.LANCZOS)
+        steps = max(5, min(4000, int(steps)))
+        n_initial = max(20, min(20000, int(n_initial)))
+        n_max = max(n_initial, min(40000, int(n_max)))
+        snap_steps = default_snapshot_steps(steps) if snapshots else None
+        cfg = BlobPaintConfig(steps=steps, n_initial=n_initial, n_max=n_max, seed=int(seed),
+                              max_seconds=max_seconds, snapshot_steps=snap_steps, quick=quick)
+        res = paint_target(img, cfg)
+        pid = "blob_" + secrets.token_hex(5)
+        path = self.paintings_dir / f"{pid}.png"
+        res.image.save(path)
+        film = compare = None
+        if snapshots and res.snapshots:
+            film = save_filmstrip(res.snapshots, self.paintings_dir / f"{pid}_filmstrip.png")
+        try:
+            compare_path = self.paintings_dir / f"{pid}_compare.png"
+            compare_sheet(img, res.image, compare_path)
+            compare = compare_path
+        except Exception:  # noqa: BLE001
+            compare = None
+        rec = {"painting_id": pid, "source_id": source_id, "name": src_rec.get("name", ""), "path": str(path.resolve()),
+               "width": img.width, "height": img.height, "metrics": res.metrics, "created_at": _time.time(),
+               "filmstrip": str(film.resolve()) if film else None,
+               "compare": str(compare.resolve()) if compare else None,
+               "history": [{"step": h["step"], "n_splats": h["n_splats"], "loss": round(float(h["loss"]), 5),
+                            "stage": h["stage"]} for h in res.history[:: max(1, len(res.history) // 40)]],
+               "snapshot_steps": [s["step"] for s in res.snapshots]}
+        with self._lock:
+            self._paintings[pid] = rec
+            self._save_store_index(self.paintings_index, self._paintings)
+        return {"status": "painted", **rec}
+
+    def generate_blobs(self, code: str, *, steps: int = 200, n_initial: int = 300, n_max: int = 2500, seed: int = 7,
+                       width: int | None = None, height: int | None = None, max_seconds: float | None = None,
+                       quick: bool = False, name: str | None = None) -> dict[str, Any]:
+        """Canvas program -> target raster -> gradient-descent blob painting (one call)."""
+        tgt = self.run_canvas_program(code, name=name)
+        out = self.paint_blobs(tgt["target_id"], steps=steps, n_initial=n_initial, n_max=n_max, seed=seed,
+                               width=width, height=height, max_seconds=max_seconds, quick=quick)
+        out["target_id"] = tgt["target_id"]
+        out["target_path"] = tgt["path"]
+        out["target_diagnostics"] = tgt["diagnostics"]
+        return out
+
+    def list_paintings(self, limit: int = 20) -> dict[str, Any]:
+        with self._lock:
+            items = sorted(self._paintings.values(), key=lambda r: -r.get("created_at", 0))
+        out = [{"painting_id": r["painting_id"], "source_id": r.get("source_id"), "name": r.get("name", ""),
+                "width": r.get("width"), "height": r.get("height"), "path": r["path"],
+                "metrics": {k: r.get("metrics", {}).get(k) for k in ("psnr", "ssim", "n_splats", "steps_completed")},
+                "created_at": r.get("created_at")} for r in items[: max(1, min(100, limit))]]
+        return {"count": len(out), "paintings": out}
+
+    def get_painting(self, painting_id: str) -> dict[str, Any]:
+        rec = self._paintings.get(painting_id)
+        if rec is None:
+            raise SceneError(f"unknown painting id {painting_id!r}")
+        return {"status": "ok", **rec}
 
     # --------------------------------------------------------------------- jobs
     def get_generation_status(self, job_id: str) -> dict[str, Any]:

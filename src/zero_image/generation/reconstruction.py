@@ -51,6 +51,8 @@ class ReconstructionConfig:
     max_seconds: float | None = None
     cancel_event: threading.Event | None = None
     progress_callback: Callable[[dict[str, Any]], None] | None = None
+    snapshot_steps: list[int] | None = None
+    snapshot_max_side: int = 192
 
 
 @dataclass
@@ -61,6 +63,7 @@ class ReconstructionResult:
     history: list[dict[str, Any]] = field(default_factory=list)
     model_state: dict[str, Any] | None = None
     elapsed_seconds: float = 0.0
+    snapshots: list[dict[str, Any]] = field(default_factory=list)
 
     def save(self, path: str | Path) -> Path:
         p = Path(path)
@@ -155,6 +158,20 @@ def reconstruct_image(
 
     err_map_np: np.ndarray | None = None
     stopped_early = False
+    snapshots: list[dict[str, Any]] = []
+    snap_set = set(int(v) for v in (cfg.snapshot_steps or []) if 0 <= int(v) <= cfg.steps)
+
+    def take_snapshot(step_no: int) -> None:
+        """Low-resolution preview of the current blob field (for filmstrips / progress)."""
+        sw = min(int(cfg.snapshot_max_side), tw)
+        sh = max(16, int(round(sw * th / max(1, tw))))
+        with torch.no_grad():
+            snap = model.render(sw, sh, background=bg).clamp(0, 1).cpu().numpy()
+        snapshots.append({"step": int(step_no), "n_splats": int(model.n), "width": sw, "height": sh,
+                          "image": (snap * 255.0 + 0.5).astype(np.uint8)})
+
+    if 0 in snap_set:
+        take_snapshot(0)
 
     def emit(status: str, **kw: Any) -> None:
         if cfg.progress_callback is not None:
@@ -232,6 +249,8 @@ def reconstruct_image(
             "n_splats": model.n, "loss": float(loss.detach()), **parts,
         }
         history.append(rec)
+        if step in snap_set:
+            take_snapshot(step)
 
         if step % cfg.log_every == 0 or step == cfg.steps:
             emit("running", step=step, loss=float(loss.detach()), n_splats=model.n, stage=stage.name,
@@ -265,4 +284,5 @@ def reconstruct_image(
         img.save(output_path)
     emit("completed", step=metrics["steps_completed"], metrics=metrics)
     return ReconstructionResult(image=img, tensor=final.cpu(), metrics=metrics, history=history,
-                                model_state=model.state_dict(), elapsed_seconds=metrics["elapsed_seconds"])
+                                model_state=model.state_dict(), elapsed_seconds=metrics["elapsed_seconds"],
+                                snapshots=snapshots)

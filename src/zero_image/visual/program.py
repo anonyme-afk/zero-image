@@ -124,8 +124,8 @@ def _to_plain(value: Any, depth: int = 0) -> Any:
     raise SceneProgramError(f"scene contains a non-JSON value of type {type(value).__name__}")
 
 
-def execute_program(code: str) -> tuple[dict[str, Any], list[str]]:
-    """Execute a scene program in-process (restricted namespace).  Returns (scene, printed lines)."""
+def execute_program(code: str, variable: str = "scene") -> tuple[dict[str, Any], list[str]]:
+    """Execute a scene program in-process (restricted namespace).  Returns (data, printed lines)."""
     if not isinstance(code, str):
         raise SceneProgramError("code must be a string")
     if not code.strip():
@@ -145,20 +145,21 @@ def execute_program(code: str) -> tuple[dict[str, Any], list[str]]:
         raise
     except Exception as exc:  # noqa: BLE001
         raise SceneProgramError(f"{type(exc).__name__}: {exc}") from exc
-    scene = ns.get("scene")
+    scene = ns.get(variable)
     if scene is None:
-        raise SceneProgramError("the program must assign the scene specification to a variable named 'scene'")
+        raise SceneProgramError(f"the program must assign the specification to a variable named {variable!r}")
     plain = _to_plain(scene)
     if not isinstance(plain, dict):
-        raise SceneProgramError("'scene' must be a dict")
+        raise SceneProgramError(f"{variable!r} must be a dict")
     return plain, printed
 
 
 def _child_main() -> None:
     """Subprocess entry point: read program from stdin, print JSON result to stdout."""
+    variable = sys.argv[1] if len(sys.argv) > 1 else "scene"
     raw = sys.stdin.read()
     try:
-        scene, printed = execute_program(raw)
+        scene, printed = execute_program(raw, variable)
         out = {"ok": True, "scene": scene, "printed": printed}
     except SceneProgramError as exc:
         out = {"ok": False, "error": str(exc), "error_type": "SceneProgramError"}
@@ -168,7 +169,8 @@ def _child_main() -> None:
     sys.stdout.flush()
 
 
-def run_program_sandboxed(code: str, timeout: float = DEFAULT_TIMEOUT) -> tuple[dict[str, Any], list[str]]:
+def run_program_sandboxed(code: str, timeout: float = DEFAULT_TIMEOUT,
+                          variable: str = "scene") -> tuple[dict[str, Any], list[str]]:
     """Run a scene program in an isolated subprocess with a hard timeout.
 
     Falls back to in-process restricted execution only if the subprocess cannot be started.
@@ -191,16 +193,16 @@ def run_program_sandboxed(code: str, timeout: float = DEFAULT_TIMEOUT) -> tuple[
     runner = "from zero_image.visual.program import _child_main; _child_main()"
     try:
         proc = subprocess.run(  # noqa: S603 - fixed interpreter + fixed runner, code on stdin
-            [sys.executable, "-c", runner], input=code, capture_output=True, text=True, encoding="utf-8",
+            [sys.executable, "-c", runner, variable], input=code, capture_output=True, text=True, encoding="utf-8",
             timeout=max(0.5, float(timeout)), env=env, cwd=pkg_parent,
         )
     except subprocess.TimeoutExpired as exc:
         raise SceneProgramError(f"scene program timed out after {timeout:g}s") from exc
     except Exception:  # noqa: BLE001 - subprocess unavailable: use restricted in-process fallback
-        return execute_program(code)
+        return execute_program(code, variable)
     if proc.returncode != 0 and not proc.stdout.strip():
         # Child crashed before writing a result: fall back to in-process execution to get a clear error.
-        return execute_program(code)
+        return execute_program(code, variable)
     try:
         payload = json.loads(proc.stdout)
     except Exception as exc:  # noqa: BLE001
