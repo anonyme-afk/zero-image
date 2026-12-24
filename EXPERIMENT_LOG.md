@@ -267,3 +267,38 @@ Chronological record of engineering experiments. Numbers are measured on the dev
   semantic content.
 - Scripts: scripts/run_reference_dolphin_test.py, scripts/run_reference_block_test.py (real MCP
   stdio, 3 speeds each); reports outputs/reference_tests/{dolphin_house,house_block}/report.json.
+
+
+## 2026-12 — v0.6.0: text-to-image core — continuous-field 2D renderer, generate_image, detailed face
+
+- User direction: return to ONE objective — TEXT IN, ORIGINAL IMAGE OUT; no reference photos, no web
+  image search, no compositing; CPU only; no training, no pretrained image model; the connected LLM
+  writes the visual program.  Feedback: earlier 2D polygon painting looked like SVG; a 3D Blender-like
+  engine is not wanted either — "2D but photorealistic" is the target.
+- New default path: `zero_image.visual.field2d` — 2D *continuous fields*: 2D signed-distance shapes
+  (ellipse/box/capsule/polygon/plane) → rounded bevel height profile → normals (SDF gradient) →
+  directional/point/ambient lighting (Lambert + GGX, rim), key-light cast-shadow march, ambient
+  occlusion from the profile, procedural micro-noise, metallic/rough environment reflection, DOF
+  layers, bloom, soft-shoulder tone-map, sRGB→linear colour pipeline, grain.  Optional extras:
+  `visual/sdf.py` (implicit-3D sphere tracer, kept experimental, not default) and
+  `paint/procedural.py` + `paint/library.py` (sandboxed 2D colour paint programs, ~30 procedural
+  systems: sky/sun/moon/stars/clouds/fog/rain/snow, ridges/peaks/water/ground/grass/rocks,
+  trees/forest, city/house/castle, figure/bust/quadruped/bird/fish, boat/car/spaceship, flower, planet,
+  fire, smoke, reflection).  `paint/prompt_compile.py`: deterministic keyword→scene fallback.
+- `GenerationAPI` + 6 MCP tools (42 total): generate_image(prompt, width, height, quality, seed,
+  scene=None, program=None, portrait=None), refine_image, get_generation, list_generations,
+  export_generation, get_visual_program_guide.  Persistent `gen_<id>` with revision history.
+- Face detail: `paint/anatomy.py:head_scene()` builds ~180 lit shapes (skull, brow ridge, sockets,
+  eyeballs+iris+pupil+2 catchlights, lids, lashes, 16 eyebrow strands, nose bridge/tip/alae/nostrils,
+  philtrum, lips + highlight + corners, cheekbones, blush, jaw, chin, nasolabial folds, ears, neck,
+  collar, shoulders, hair masses + 46 strands + fringe, curly/bun/long/short/bald, beard, glasses,
+  age lines, 4 lighting moods).  Exposed as generate_image(portrait={...}).
+- Perf work: per-shape windowed SDF + shading, SDF-gradient normals, 3-octave noise, single key-light
+  shadow pass, sRGB→linear fix (image was washed out), shadow bias against self-shadowing.
+  Portrait 384x480 draft: 17 s → 2.4-3.7 s.  Sky scene 640x400 standard: 17.4 s → 2.45 s.
+- Tests: tests/unit/test_generation_field.py (7 tests: field render, validation, prompt compiler,
+  generation API scene/program/refine/export, sandbox blocks imports, procedural paint, portrait
+  anatomy); e2e MCP suite re-run green (42 tools now: test_minimal_jsonrpc_client updated).
+- Honest limits: the result is a *shaded 2D relief illustration*, not a photograph; anatomy is a
+  construction system with ~180 shapes, no skin micro-geometry beyond noise, no true global
+  illumination, no learned prior.  Quality depends on the LLM-authored scene/program.

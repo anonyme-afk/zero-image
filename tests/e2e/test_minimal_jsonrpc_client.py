@@ -16,4 +16,4 @@ def test_minimal_jsonrpc_client_can_drive_the_server():
                           capture_output=True, text=True, encoding="utf-8", timeout=120, env=env, cwd=str(ROOT))
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "minimal JSON-RPC client acceptance: OK" in proc.stdout
-    assert "tools/list -> 36 tools" in proc.stdout
+    assert "tools/list -> 42 tools" in proc.stdout

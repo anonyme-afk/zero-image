@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.6.0 — Text-to-image core: continuous-field 2D renderer + generate_image MCP workflow
+- **Added** `zero_image.visual.field2d`: a 2D *continuous-field* renderer (signed-distance shapes →
+  raised relief → normals → directional/point/ambient lighting with GGX specular, cast shadows,
+  ambient occlusion, procedural micro-noise, rough/metal environment reflections, DOF, bloom,
+  filmic tone-map, grain). The default text-to-image path — 2D images that are *lit*, not flat
+  vector polygons.
+- **Added** `zero_image.api.generation_api.GenerationAPI`: persistent generations (`gen_<id>`),
+  `generate_image(prompt, width, height, quality, seed, scene=None, program=None)`,
+  `refine_image` (new revision, history kept), `get/list/export`.
+- **Added** `zero_image.paint.prompt_compile`: deterministic keyword→field-scene compiler used
+  only as a fallback when no LLM program is supplied (`quality_path="heuristic"`).
+- **Added** `zero_image.paint.procedural` + `library`: the sandboxed paint-program API from the
+  2D colour path (kept as an optional illustration engine; vector look, not the default).
+- **Added** `zero_image.visual.sdf`: optional implicit-3D CPU sphere tracer (kept experimental,
+  selected with `renderer="sdf"`, not the default).
+- **Added** 6 MCP tools (42 total): `get_visual_program_guide`, `generate_image`, `refine_image`,
+  `get_generation`, `list_generations`, `export_generation`.
+- **Added** `zero_image.paint.anatomy.head_scene(...)`: a procedural human-head construction system
+  (~180 lit relief shapes: skull, brow ridge, eye sockets, eyeballs with iris/pupil/catchlights, lids,
+  lashes, eyebrow strands, nose bridge/tip/alae/nostrils, philtrum, lips, cheekbones, jaw, chin,
+  nasolabial folds, ears, neck, collar, shoulders, hair masses + individual strands, optional beard,
+  glasses, age lines; studio/sunset/night/dramatic lighting) exposed as `generate_image(portrait={...})`
+  and `refine_image(generation_id, portrait={...})` — a *detailed* face instead of simple ellipses.
+- **Perf** field renderer: SDF evaluation windowed per shape, normals from the SDF gradient,
+  3-octave noise, key-light-only shadow pass, sRGB→linear colour pipeline — a 185-shape portrait now
+  renders in 2.4-3.7 s (draft) instead of 17 s.
+- **Note** the default `generate_image` path uses no reference photo, no web image search and no
+  photographic compositing: the connected LLM authors the visual program, the engine renders it.
+
 ## 0.5.1 — Two requested images (dolphin in a house, populated house block)
 - **Added** acceptance scripts driven through the real MCP server: `scripts/run_reference_dolphin_test.py`
   (living room + dolphin cut out with GrabCut, flipped, contact shadow, floor reflection) and

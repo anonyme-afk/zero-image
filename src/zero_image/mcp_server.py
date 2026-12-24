@@ -18,6 +18,7 @@ from mcp.server.mcpserver.utilities.types import Image as MCPImage
 
 from zero_image import __version__
 from zero_image.api.scene_api import SceneAPI, dsl_reference
+from zero_image.api.generation_api import GenerationAPI, field_reference
 
 _api: SceneAPI | None = None
 _api_lock = threading.Lock()
@@ -29,6 +30,19 @@ def get_api() -> SceneAPI:
         if _api is None:
             _api = SceneAPI()
         return _api
+
+
+_gen_api = None
+_gen_api_lock = threading.Lock()
+
+
+def get_gen_api():
+    """GenerationAPI for the text-to-image workflow (shares the same output directory as SceneAPI)."""
+    global _gen_api
+    with _gen_api_lock:
+        if _gen_api is None:
+            _gen_api = GenerationAPI()
+        return _gen_api
 
 
 mcp = MCPServer(
@@ -487,6 +501,93 @@ async def cancel_generation(job_id: str) -> str:
     """Cancel a queued/running background job (scene renders are synchronous and complete immediately)."""
     try:
         return _j(await _bg(get_api().cancel_generation, job_id))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+# ============================================================================= text-to-image generation (v0.6)
+@mcp.tool(structured_output=False)
+async def get_visual_program_guide() -> str:
+    """READ THIS FIRST for text-to-image. Reference for the continuous-field 2D scene DSL used by
+    generate_image(scene=...|program=...): background types, materials (albedo/roughness/metallic/height/bevel/
+    noise/emission), shape types (ellipse, box, capsule, polygon, plane, noise), lights (directional/point/ambient),
+    post (exposure, bloom, vignette, grain, dof, fog), and a complete example. Also documents the sandbox
+    program API (pure Python + math, assign `scene`)."""
+    try:
+        return _j(field_reference())
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def generate_image(prompt: str, width: int = 576, height: int = 384, quality: str = "standard",
+                         seed: int = 0, scene: dict[str, Any] | None = None,
+                         program: str | None = None,
+                         portrait: dict[str, Any] | None = None) -> list[Any]:
+    """Create an ORIGINAL image from a text prompt (no reference photo, no image search, no compositing).
+
+    The connected LLM is the visual brain: read get_visual_program_guide, author the visual representation
+    (a continuous-field 2D scene dict via `scene`, or a sandboxed Python program via `program` that assigns
+    `scene`), and pass it here.  The engine builds the 2D signed-distance fields, lights them (diffuse + GGX
+    specular + rim, cast shadows, ambient occlusion, micro-noise), tone-maps and returns a real PNG plus
+    diagnostics (luminance, edge density, an ASCII preview for non-visual models) and a generation_id you can
+    refine with refine_image(generation_id, scene=...|program=...).  If neither scene nor program is given, a
+    deterministic keyword compiler builds a heuristic scene (quality_path="heuristic") — always pass your own
+    program for real semantic control.
+    quality: draft (fast), standard (2x supersampling), high (3x).
+    PORTRAIT: pass portrait={...} to use the procedural human-head construction system (anatomical
+    parameters: hairstyle short|medium|long|bun|bald|curly, gender female|male|neutral, skin fair|light|olive|
+    tan|brown|dark, hair black|brown|blonde|red|grey|white|blue|pink, eyes brown|blue|green|hazel|grey|amber,
+    lighting studio|sunset|night|dramatic, beard, glasses, age, yaw, tilt, size, cx, cy).  It builds ~180 lit
+    shapes (skull, brow ridge, eye sockets, eyeballs+iris+pupil+catchlight, lids, lashes, 16 eyebrow strands,
+    nose bridge/tip/alae/nostrils, lips, cheekbones, jaw, ears, neck, hair masses + strands) for a detailed face.
+    Returns JSON + PNG image."""
+    try:
+        res = await _bg(get_gen_api().generate_image, prompt, width=width, height=height, quality=quality,
+                        seed=seed, scene=scene, program=program, portrait=portrait)
+        return _img_payload(res)
+    except Exception as exc:  # noqa: BLE001
+        return [_err(exc)]
+
+
+@mcp.tool(structured_output=False)
+async def refine_image(generation_id: str, scene: dict[str, Any] | None = None,
+                       program: str | None = None, portrait: dict[str, Any] | None = None,
+                       width: int | None = None, height: int | None = None,
+                       quality: str | None = None, seed: int | None = None) -> list[Any]:
+    """Modify the visual program/scene of an existing generation and render a new revision (history kept).
+    Returns JSON + the new PNG.  Use it in the inspect → modify → render loop instead of starting over."""
+    try:
+        res = await _bg(get_gen_api().refine_image, generation_id, scene=scene, program=program,
+                        portrait=portrait, width=width, height=height, quality=quality, seed=seed)
+        return _img_payload(res)
+    except Exception as exc:  # noqa: BLE001
+        return [_err(exc)]
+
+
+@mcp.tool(structured_output=False)
+async def get_generation(generation_id: str) -> str:
+    """Return a stored generation (prompt, revision, diagnostics, ASCII preview, history, path)."""
+    try:
+        return _j(await _bg(get_gen_api().get_generation, generation_id))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def list_generations(limit: int = 20) -> str:
+    """List stored text-to-image generations (newest first)."""
+    try:
+        return _j(await _bg(get_gen_api().list_generations, limit))
+    except Exception as exc:  # noqa: BLE001
+        return _err(exc)
+
+
+@mcp.tool(structured_output=False)
+async def export_generation(generation_id: str, output_format: str = "png") -> str:
+    """Export the current revision of a generation as png, jpg or webp."""
+    try:
+        return _j(await _bg(get_gen_api().export_generation, generation_id, output_format))
     except Exception as exc:  # noqa: BLE001
         return _err(exc)
 
