@@ -60,6 +60,13 @@ Measured through MCP with real CC BY 2.0 references (reports with attribution in
 |---|---|---|---|---|---|
 | Fishing boat at sunset | 4 (boat, ocean, sunset sky, wood planks) | 384×216, 1.0 s | std 0.178, edge 0.0525, colourfulness 0.188 | 13.4 s, 900 blobs, PSNR 21.6 / SSIM 0.61 | 47.5 s, 1 500 blobs, PSNR 27.0 / SSIM 0.88 |
 | Portrait | 1 (B&W smiling portrait) | 320×400, 0.6 s | std 0.230, edge 0.0384, colourfulness 0.038 | 16.8 s, 900 blobs, PSNR 22.2 / SSIM 0.72 | 51.5 s, 1 500 blobs, PSNR 30.4 / SSIM 0.94 |
+| Dolphin in a living room | 2 (dolphin, living room) | 384×288, 0.58 s | std 0.219, edge 0.0439, colourfulness 0.122 | 7.4 s, 900 blobs, PSNR 21.0 / SSIM 0.66 | 13.8 s, 1 500 blobs, PSNR 27.1 / SSIM 0.90 (high 129 s, 3 200 blobs, PSNR 27.7 / SSIM 0.90) |
+| Populated house block | 3 (row of houses, two crowd photos) | 384×256, 0.58 s | std 0.265, edge 0.112, colourfulness 0.191 | 6.0 s, 900 blobs, PSNR 17.5 / SSIM 0.48 | 14.1 s, 1 500 blobs, PSNR 21.5 / SSIM 0.76 (high 95 s, 3 200 blobs, PSNR 21.7 / SSIM 0.76) |
+
+Images of the last two (the reference photos themselves stay in the git-ignored `outputs/`):
+`assets/examples/dolphin_house_01_target.png`, `dolphin_house_02_blob_high.png`,
+`house_block_01_target.png`, `house_block_02_blob_high.png`.
+Replay: `python scripts/run_reference_dolphin_test.py`, `python scripts/run_reference_block_test.py`.
 
 Evaluation is kept separate: **A** reference quality, **B** composition quality (heuristics),
 **C** Gaussian fidelity (PSNR/SSIM measure reproduction of the target only). Details:

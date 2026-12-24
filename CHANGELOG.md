@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.1 — Two requested images (dolphin in a house, populated house block)
+- **Added** acceptance scripts driven through the real MCP server: `scripts/run_reference_dolphin_test.py`
+  (living room + dolphin cut out with GrabCut, flipped, contact shadow, floor reflection) and
+  `scripts/run_reference_block_test.py` (row of houses + two crowd layers + haze/vignette/grain).
+- **Added** example images `assets/examples/dolphin_house_{01_target,02_blob_high}.png` and
+  `assets/examples/house_block_{01_target,02_blob_high}.png`; benchmark section 10.
+- **Fixed** `visual/renderer.py` `_fresnel` broadcasting for 2-D `f0` / 1-D `cos_theta`.
+- **Note** reference photographs are never committed (they stay in the git-ignored `outputs/`);
+  only provenance records and derived images are published.
+
 ## 0.5.0 — Retrieval-guided visual synthesis
 - **Added** `zero_image.references`: LLM-supplied references with provenance (`add_reference` from
   URL/path/base64), optional fallback search (Openverse/Wikimedia), classical-CV analysis (GrabCut

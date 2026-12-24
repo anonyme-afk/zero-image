@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: "If you use ZERO-IMAGE in your work, please cite it as below."
-title: "ZERO-IMAGE: Gaussian-Latent Diffusion text-to-image engine"
+title: "ZERO-IMAGE: a model-agnostic visual construction and image engine controlled by any LLM through MCP"
 authors:
   - name: "ZERO-IMAGE contributors"
-version: 0.2.0
+version: 0.5.1
 license: MIT
-repository-code: "https://github.com/your-org/ZERO-IMAGE"
-abstract: "An independent from-scratch text-to-image engine: Gaussian-splat autoencoder trained through a differentiable Gaussian rasteriser, from-scratch text encoder and latent diffusion transformer, and splat-based refinement, exposed through an MCP server."
+repository-code: "https://github.com/anonyme-afk/zero-image"
+abstract: "A model-agnostic visual engine controlled by any LLM through MCP: a gradient-descent Gaussian blob painter (LLM 2D canvas programs, retrieval-guided synthesis from LLM-supplied references with provenance, layered compositions, Poisson/Laplacian fusion) and a software 3D construction renderer (scene DSL, sandboxed scene programs, procedural geometry/materials/lighting/sky/water)."
