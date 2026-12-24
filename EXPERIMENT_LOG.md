@@ -234,3 +234,36 @@ Chronological record of engineering experiments. Numbers are measured on the dev
 - Tests: tests/unit/test_references_compose.py (5 tests), MCP e2e test_mcp_reference_composition_
   pipeline (fast preset), raw JSON-RPC client updated to 36 tools. All pass.
 - Docs: docs/architecture/RETRIEVAL_SYNTHESIS.md, ADR-008, benchmarks §9, README, CHANGELOG 0.5.0.
+
+
+## 2026-12 — v0.5.1: two requested images through the real MCP server
+
+- User request: generate an image of "a dolphin in a house" and of "a populated house block
+  (pâté de maisons peuplé)" with the implemented retrieval-guided pipeline.
+- References found by the LLM (Openverse/Flickr, cached locally), handed to the engine via MCP
+  `add_reference` with `data_base64` + original URL + provenance (the direct URL download path
+  blocked on this host — urllib timed out while curl worked — so the LLM passed the bytes it had
+  already fetched, keeping the URL for provenance):
+  - Dolphin Encounter (Just Taken Pics, CC BY 2.0) — subject.
+  - Modern living room interior | Design Loft (Foto Miki Digital, PDM 1.0) — interior.
+  - Glenwood Green Acres, Philadelphia (Tony Fischer Photography, CC BY 2.0) — row of houses.
+  - Street Market People-12 / -10 (larry.nutt, CC BY 2.0) — two crowd layers.
+- Dolphin in a living room (384x288): 2 layers (room full-canvas; dolphin crop [0.06,0.24,0.97,1.0],
+  flip_x, mask auto GrabCut, scale 0.72 at [0.48,0.68]) + procedural shadow, floor reflection,
+  vignette, grain, grade. Render 0.58 s; B: std 0.219, edge 0.044, colourfulness 0.122,
+  heuristic_score 1.0, dolphin coverage 0.214. C: fast 7.4 s PSNR 20.98/SSIM 0.655 (128x96),
+  balanced 13.8 s PSNR 27.09/SSIM 0.896, high 129.1 s PSNR 27.67/SSIM 0.902 (176x132, 3200 blobs).
+- Populated house block (384x256): 3 layers (houses; crowd_far crop 0.10-0.95 x 0.18-0.46, scale
+  0.62, mask auto; crowd crop full x 0.06-0.86, scale 0.95, mask auto, saliency fallback) +
+  procedural haze, vignette, grain, grade. Render 0.58 s; B: std 0.265, edge 0.112,
+  colourfulness 0.191, heuristic_score 1.0, coverages 0.051 / 0.174. C: fast 6.0 s PSNR 17.47/
+  SSIM 0.480 (128x85), balanced 14.1 s PSNR 21.52/SSIM 0.758, high 95.3 s PSNR 21.67/SSIM 0.755
+  (176x117, 3200 blobs).
+- Honest limits: the dolphin is a photographed cetacean cut out (GrabCut) and pasted on a living
+  room floor with a soft contact shadow and a faint floor reflection — not a physically simulated
+  scene; the crowd layers are street-market photos with imperfect automatic masks (soft edges,
+  partial silhouettes). Validation was via metrics and ASCII luminance maps (no direct human
+  visual inspection by the agent); the blob painter reproduces the raster target, not the
+  semantic content.
+- Scripts: scripts/run_reference_dolphin_test.py, scripts/run_reference_block_test.py (real MCP
+  stdio, 3 speeds each); reports outputs/reference_tests/{dolphin_house,house_block}/report.json.

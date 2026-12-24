@@ -323,3 +323,41 @@ Reference: *Smiling portrait* (Capture The Uncapturable, CC BY 2.0; monochrome p
   attempt kept a partial face -> switched to a soft-edged medallion of the whole photo).
 * B metrics are heuristics; the target and paintings still require visual inspection.
 * No learned depth/view morphing; fusion is 2D and cannot invent unseen geometry.
+
+## 10. v0.5.1 — Two requested images (dolphin in a house, populated house block)
+
+Both were produced end-to-end through the real MCP server (stdio): `add_reference` (base64 bytes +
+provenance) → `analyze_reference` → `create_composition` → `render_composition` →
+`evaluate_composition` → `paint_blobs` (fast, balanced, high). Reports are in
+`outputs/reference_tests/{dolphin_house,house_block}/report.json` (targets, paintings, filmstrips).
+
+### 10.1 Dolphin in a living room (384x288)
+
+| Stage | Measure | Value |
+|---|---|---|
+| A references | Dolphin Encounter (Just Taken Pics, CC BY 2.0); Modern living room interior (Foto Miki Digital, PDM 1.0) | analysis 0.5 s each; GrabCut mask coverage 0.33 / 0.14 |
+| B composition | room full-canvas + dolphin (crop 0.06-0.97 × 0.24-1.0, flip_x, mask auto, scale 0.72, centre [0.48, 0.68]) + shadow / floor reflection / vignette / grain / grade | render 0.58 s; std luminance 0.219, edge 0.0439, colourfulness 0.122, heuristic 1.0, dolphin coverage 0.214 |
+| C fast | 128x96, 80 steps, 900 blobs | 7.4 s, PSNR 20.98 dB, SSIM 0.655 |
+| C balanced | 128x96, 140 steps, 1 500 blobs | 13.8 s, PSNR 27.09 dB, SSIM 0.896 |
+| C high | 176x132, 240 steps, 3 200 blobs | 129.1 s, PSNR 27.67 dB, SSIM 0.902 |
+
+### 10.2 Populated house block (384x256)
+
+| Stage | Measure | Value |
+|---|---|---|
+| A references | Glenwood Green Acres, Philadelphia (Tony Fischer Photography, CC BY 2.0); Street Market People-12 / -10 (larry.nutt, CC BY 2.0) | analysis 0.5-1.2 s; mask methods grabcut/saliency, coverage 0.058 / 0.300 / 0.065 |
+| B composition | houses full-canvas + crowd_far (crop 0.10-0.95 × 0.18-0.46, scale 0.62, mask auto) + crowd (crop 0.0-1.0 × 0.06-0.86, scale 0.95, mask auto) + haze / vignette / grain / grade | render 0.58 s; std luminance 0.265, edge 0.112, colourfulness 0.191, heuristic 1.0, coverages 0.051 / 0.174 |
+| C fast | 128x85, 80 steps, 900 blobs | 6.0 s, PSNR 17.47 dB, SSIM 0.480 |
+| C balanced | 128x85, 140 steps, 1 500 blobs | 14.1 s, PSNR 21.52 dB, SSIM 0.758 |
+| C high | 176x117, 240 steps, 3 200 blobs | 95.3 s, PSNR 21.67 dB, SSIM 0.755 |
+
+### 10.3 Honest interpretation
+
+* The dolphin is a photographed animal cut out with GrabCut, pasted on a living-room floor with a
+  soft contact shadow and a faint floor reflection; it is photo-composition, not a physically
+  simulated 3D scene.
+* The crowd layers come from street-market photographs; the automatic masks are approximate
+  (soft edges, partial silhouettes), and the two layers are scaled copies of small groups.
+* Validation used metrics and ASCII luminance maps only; the agent did not inspect the PNGs
+  visually.
+* Stage C remains fidelity to the raster target; it does not certify semantic correctness.

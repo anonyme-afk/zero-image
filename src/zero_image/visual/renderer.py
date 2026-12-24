@@ -446,8 +446,8 @@ def _fresnel(f0: np.ndarray, cos_theta: np.ndarray) -> np.ndarray:
     f0 = np.asarray(f0, np.float32)
     c = np.clip(1.0 - np.asarray(cos_theta, np.float32), 0.0, 1.0)
     c = np.power(c, 5.0)
-    if f0.ndim == 2 and c.ndim == 1:
-        c = c[:, None]
+    while c.ndim < f0.ndim:
+        c = c[..., None]
     return f0 + (1.0 - f0) * c
 
 
