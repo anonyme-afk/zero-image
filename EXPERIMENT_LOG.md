@@ -339,3 +339,19 @@ Chronological record of engineering experiments. Numbers are measured on the dev
 - Tests: test_quilting_texture_and_material_tex; test_generation_field.py 9 passed.
 - Still missing vs objective: benchmark with LLM-authored scenes for all 10 prompts (only the heuristic
   floor and the cat/portrait references exist), and global illumination.
+
+
+## 2026-12 — v0.6.1 (suite 2): field_library building blocks + LLM-authored 10-prompt benchmark
+
+- `zero_image.visual.field_library`: pure-dict builders for field scenes (mountains, sea, boat, forest,
+  city_night, castle, sports_car, spaceship, library_interior, underwater_reef, anime_bust, dog_bust,
+  skies/lights/camera_post, compose). Injected into the scene-program sandbox namespace as `fl`
+  (in `program.execute_program`). Moved to `visual/` because importing `zero_image.paint` pulls torch
+  and made the sandbox program time out (36 s import).
+- Bug fixed: `city_night` produced >220 shapes (limit) at count=20 -> window grid thinned, count 14, 119 shapes.
+- `scripts/run_generation_benchmark_llm.py`: all 10 acceptance prompts succeed with LLM-authored programs:
+  portrait 187 shapes / 6.7 s; dog in forest 89 / 28.9 s; boat sunset 23 / 19.8 s; city night 119 / 4.4 s;
+  sports car 11 / 4.1 s; library 76 / 3.8 s; castle 19 / 7.5 s; anime 18 / 3.3 s; spaceship 7 / 3.8 s;
+  underwater 38 / 8.0 s (draft 384x384). Edge density 0.085-0.221 vs heuristic floor 0.029-0.035.
+- Honest: structurally identifiable, still shaded 2D relief with photographic finish, not photographs.
+- Tests: test_field_library_sandbox_fl; test_generation_field.py 10 passed.

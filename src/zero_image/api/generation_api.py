@@ -44,6 +44,12 @@ class GenerationError(ValueError):
 def field_reference() -> dict[str, Any]:
     """Reference for the continuous-field 2D scene DSL used by generate_image."""
     return {
+        "sandbox_helpers": "Scene programs run with `fl` = zero_image.visual.field_library: compose(name,w,h,bg,parts,lights,post,render), "
+                           "sky_day/sky_sunset/sky_night/sky_storm/sky_underwater, light_day/light_sunset/light_night/light_storm, "
+                           "camera_post(**kw), mountains(base,amp,layers), sea(horizon,material,sunset), boat(cx,cy,scale), "
+                           "forest(base,count,seed), city_night(horizon,count,seed), castle(cx,base,scale), sports_car(cx,cy,scale,color), "
+                           "spaceship(cx,cy,scale), library_interior(vanishing), underwater_reef(), anime_bust(cx,cy,size,hair), "
+                           "dog_bust(cx,cy,size,coat). Each part returns {materials, shapes, z}; compose merges them.",
         "description": "Continuous-field 2D scene: shapes are signed-distance fields shaded as raised surfaces "
                        "under directional/point/ambient lights (diffuse + GGX specular + rim, cast shadows, "
                        "ambient occlusion, micro-noise, DOF, bloom, filmic tone-map, grain). 2D, not 3D.",

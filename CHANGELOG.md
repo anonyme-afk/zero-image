@@ -19,6 +19,15 @@
   `get_generation`, `list_generations`, `export_generation`.
 ## [0.6.1] — photographic camera pass + anisotropic fiber (fur/hair/grass) layer
 
+- **Added** `zero_image.visual.field_library` (exposed to sandboxed scene programs as `fl`): field-scene
+  building blocks — `compose`, `sky_*`, `light_*`, `camera_post`, `mountains`, `sea`, `boat`, `forest`,
+  `city_night`, `castle`, `sports_car`, `spaceship`, `library_interior`, `underwater_reef`, `anime_bust`,
+  `dog_bust`. `get_visual_program_guide` lists them.
+- **Added** `scripts/run_generation_benchmark_llm.py` + `docs/benchmarks/generation_benchmark_llm_v061.md`:
+  the 10 acceptance prompts rendered from LLM-authored programs (7-187 shapes, edge density 0.085-0.221,
+  3.3-28.9 s draft) next to the heuristic floor (0.029-0.035).
+- Tests: `test_field_library_sandbox_fl` — `tests/unit/test_generation_field.py` 10 passed.
+
 - **Added** `zero_image.visual.quilting`: training-free texture synthesis — 10 procedural micro-tiles
   (wood, marble, fabric, ripple, stone, bark, sand, cloud, leaf, water) expanded with Efros-Freeman
   image quilting (SSD patch selection + dynamic-programming minimum-error boundary cuts, cached).

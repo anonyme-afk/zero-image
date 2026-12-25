@@ -138,7 +138,9 @@ def execute_program(code: str, variable: str = "scene") -> tuple[dict[str, Any],
         raise SceneProgramError(f"syntax error at line {exc.lineno}: {exc.msg}") from exc
     _check_ast(tree)
     printed: list[str] = []
-    ns: dict[str, Any] = {"__builtins__": _make_builtins(printed), "math": math, "__name__": "__scene__"}
+    from zero_image.visual import field_library as _fl
+    ns: dict[str, Any] = {"__builtins__": _make_builtins(printed), "math": math, "__name__": "__scene__",
+                          "fl": _fl}
     try:
         exec(compile(tree, "<scene_program>", "exec"), ns, ns)  # noqa: S102 - sandboxed namespace
     except SceneProgramError:

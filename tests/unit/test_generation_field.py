@@ -205,3 +205,25 @@ def test_quilting_texture_and_material_tex():
     img_b, _ = render_field(base, quality="draft")
     a = np.asarray(img_a, np.float32); b = np.asarray(img_b, np.float32)
     assert np.abs(np.diff(b, axis=1)).mean() > np.abs(np.diff(a, axis=1)).mean() * 1.3
+
+
+def test_field_library_sandbox_fl():
+    from zero_image.visual.field2d import run_field_program
+    code = '''
+scene = fl.compose("sunset boat", 96, 96, bg=fl.sky_sunset(),
+    parts=[fl.mountains(), fl.sea(horizon=0.60, sunset=True), fl.boat()],
+    lights=fl.light_sunset(), post=fl.camera_post())
+'''
+    sc, _ = run_field_program(code)
+    assert len(sc["shapes"]) >= 15 and sc["post"]["camera"]
+    img, d = render_field(sc, quality="draft")
+    assert img.size == (96, 96) and d["mean_luminance"] > 0.05
+    from zero_image.visual import field_library as fl
+    for sky in (fl.sky_night, fl.sky_storm, fl.sky_day, fl.sky_sunset, fl.sky_underwater):
+        assert sky()["type"] in ("asset_sky", "linear", "radial", "solid")
+    for lg in (fl.light_day, fl.light_night, fl.light_storm, fl.light_sunset):
+        assert lg() and lg()[0]["type"] in ("directional", "point", "ambient")
+    for builder in (fl.mountains, fl.forest, fl.city_night, fl.castle, fl.sports_car, fl.spaceship,
+                    fl.library_interior, fl.underwater_reef, fl.anime_bust, fl.dog_bust):
+        out = builder()
+        assert out["shapes"] and out["materials"]
