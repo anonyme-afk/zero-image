@@ -19,6 +19,8 @@
   `get_generation`, `list_generations`, `export_generation`.
 ## [0.6.1] — photographic camera pass + anisotropic fiber (fur/hair/grass) layer
 
+- **Added** `scripts/ab_camera_pass.py` + `docs/benchmarks/ab_camera_pass_v061.md`: A/B of the camera
+  pass (shadow floor p05 +61 % on the castle scene, highlights slightly extended, global edge density down).
 - **Tuned** portrait post (camera pass on, exposure 1.22), interior lighting/exposure in the benchmark,
   and richer `sports_car` (+12 shapes) / `spaceship` (+25 shapes) builders.
 - **Added** `zero_image.visual.field_library` (exposed to sandboxed scene programs as `fl`): field-scene

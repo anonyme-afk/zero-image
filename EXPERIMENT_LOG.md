@@ -367,3 +367,12 @@ Chronological record of engineering experiments. Numbers are measured on the dev
 - sports_car 11 -> 23 shapes (spoiler, skirt, roof highlight, 8 spokes, contact shadow); spaceship
   7 -> 32 shapes (5 cockpit lights, 4 panel lines, wing strut, planet terminator, 14 stars).
 - Re-ran the LLM benchmark: 10/10 ok, 5.0-17.6 s draft 384x384; docs/benchmarks updated.
+
+
+## 2026-12 — v0.6.1 (suite 4): camera pass A/B + e2e MCP suite
+
+- `scripts/ab_camera_pass.py`: camera off/on on boat_sunset and castle (draft 256x256). Measured:
+  p05 shadow floor 0.0235 -> 0.0379 (castle, +61 %), p95 0.587 -> 0.597; mean +0.02; global edge density
+  0.058 -> 0.043 / 0.108 -> 0.096 (fill + ACES toe smooth large gradients; local grain not captured by
+  the coarse metric). Report: docs/benchmarks/ab_camera_pass_v061.md.
+- e2e MCP suite `tests/e2e/test_minimal_jsonrpc_client.py` re-run: 1 passed (41 s) with all v0.6.1 changes.
