@@ -227,3 +227,45 @@ scene = fl.compose("sunset boat", 96, 96, bg=fl.sky_sunset(),
                     fl.library_interior, fl.underwater_reef, fl.anime_bust, fl.dog_bust):
         out = builder()
         assert out["shapes"] and out["materials"]
+
+
+def test_bump_sss_dof_bleed():
+    import numpy as np
+    from zero_image.visual.photo import apply_camera_pass
+    def scene(mat_extra, post=None, shapes=None):
+        m = {"albedo": [0.7, 0.55, 0.4], "roughness": 0.45, "height": 0.05, "bevel": 0.9}
+        m.update(mat_extra)
+        return {"name": "p", "width": 96, "height": 96,
+                "background": {"type": "linear", "colors": [[0.15, 0.17, 0.22], [0.35, 0.33, 0.30]], "p0": [0.5, 0], "p1": [0.5, 1]},
+                "materials": {"m": m},
+                "shapes": shapes or [{"type": "box", "cx": 0.5, "cy": 0.5, "w": 0.8, "h": 0.8, "round": 0.15, "material": "m"}],
+                "lights": [{"type": "directional", "direction": [-0.5, -0.5, -0.7], "color": [1, 0.95, 0.88], "intensity": 2.6},
+                           {"type": "ambient", "color": [0.6, 0.64, 0.75], "intensity": 0.65}],
+                "post": post or {"grain": 0.0, "vignette": 0.0, "bloom": 0.0}, "render": {"aa": 1}}
+    def grad(img):
+        g = np.asarray(img.convert("L"), np.float32) / 255.0
+        gy, gx = np.gradient(g)
+        return float(np.sqrt(gx * gx + gy * gy).mean())
+    a, _ = render_field(scene({"tex": "wood", "tex_scale": 1.5, "tex_strength": 0.8, "bump": 0.0}), quality="draft")
+    b, _ = render_field(scene({"tex": "wood", "tex_scale": 1.5, "tex_strength": 0.8, "bump": 2.5}), quality="draft")
+    assert grad(b) > grad(a) * 1.2  # bump adds relief
+    circ = [{"type": "ellipse", "cx": 0.5, "cy": 0.5, "rx": 0.34, "ry": 0.34, "material": "m"}]
+    a, _ = render_field(scene({"albedo": [0.8, 0.6, 0.48], "roughness": 0.5, "sss": 0.0}, shapes=circ), quality="draft")
+    b, _ = render_field(scene({"albedo": [0.8, 0.6, 0.48], "roughness": 0.5, "sss": 0.7}, shapes=circ), quality="draft")
+    assert np.asarray(b, np.float32).mean() > np.asarray(a, np.float32).mean()
+    # camera pass: DOF needs depth, bleed lifts dark areas
+    rng = np.random.default_rng(0)
+    lin = rng.uniform(0.05, 0.4, (48, 48, 3)).astype(np.float32)
+    depth = np.tile(np.linspace(0, 1, 48, dtype=np.float32)[None, :], (48, 1))
+    sharp = apply_camera_pass(lin, cfg={"dof": 0.0, "bleed": 0.0, "grain": 0.0, "fill": 0.0, "micro_contrast": 0.0,
+                                        "chromatic_aberration": 0.0, "flare": 0.0, "vignette": 0.0}, seed=0, depth=depth)
+    blurred = apply_camera_pass(lin, cfg={"dof": 2.0, "focus": 0.0, "bleed": 0.0, "grain": 0.0, "fill": 0.0,
+                                          "micro_contrast": 0.0, "chromatic_aberration": 0.0, "flare": 0.0,
+                                          "vignette": 0.0}, seed=0, depth=depth)
+    assert np.abs(np.diff(blurred, axis=1)).mean() < np.abs(np.diff(sharp, axis=1)).mean()
+    dark = np.full((32, 32, 3), 0.02, np.float32); dark[14:18, 14:18] = 1.0
+    cfg0 = {"bleed": 0.0, "dof": 0.0, "grain": 0.0, "fill": 0.0, "micro_contrast": 0.0, "chromatic_aberration": 0.0,
+            "flare": 0.0, "vignette": 0.0}
+    o0 = apply_camera_pass(dark, cfg=cfg0, seed=0)
+    o1 = apply_camera_pass(dark, cfg={**cfg0, "bleed": 0.3}, seed=0)
+    assert o1.mean() > o0.mean()

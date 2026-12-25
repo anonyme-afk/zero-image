@@ -42,7 +42,8 @@ DEFAULT_MAT = {"albedo": [0.7, 0.7, 0.7], "roughness": 0.5, "metallic": 0.0, "he
                "specular": 1.0, "sheen": 0.0, "depth": 0.0, "blur": 0.0,
                "fiber": 0.0, "fiber_length": 14.0, "fiber_width": 1.0, "fiber_flow": "radial",
                "fiber_origin": [0.5, 0.5], "fiber_tint": [1.0, 1.0, 1.0], "fiber_sheen": 0.5,
-               "tex": "", "tex_scale": 3.0, "tex_strength": 0.6, "tex_seed": 0}
+               "tex": "", "tex_scale": 3.0, "tex_strength": 0.6, "tex_seed": 0,
+               "bump": 1.0, "sss": 0.0}
 
 
 class FieldError(ValueError):
@@ -104,6 +105,8 @@ def _material(name: str, m: dict[str, Any] | None) -> dict[str, Any]:
     out["tex_scale"] = _num(out.get("tex_scale", 3.0), f"{name}.tex_scale", 0.2, 40.0)
     out["tex_strength"] = float(np.clip(_num(out.get("tex_strength", 0.6), f"{name}.tex_strength"), 0.0, 1.5))
     out["tex_seed"] = int(_num(out.get("tex_seed", 0), f"{name}.tex_seed", 0, 9999))
+    out["bump"] = float(np.clip(_num(out.get("bump", 1.0), f"{name}.bump"), 0.0, 6.0))
+    out["sss"] = float(np.clip(_num(out.get("sss", 0.0), f"{name}.sss"), 0.0, 1.0))
     return out
 
 
@@ -545,6 +548,7 @@ def render_field(scene: dict[str, Any], *, quality: str | None = None, width: in
     base_lights = sc["lights"] or [{"type": "directional", "direction": [-0.4, -0.5, -0.75], "color": [1, 1, 1],
                                     "intensity": 2.5}]
     top_env, bot_env = _env_colors(sc["background"])
+    zmap = np.full((Hc, Wc), -1e9, np.float32)
     for s, m, (iy0, iy1, ix0, ix1), sd, cov in field_parts:
         if float(cov.max()) < 0.01:
             continue
@@ -602,6 +606,17 @@ def render_field(scene: dict[str, Any], *, quality: str | None = None, width: in
                 tmod = tlin / tmean
                 tstr = float(m.get("tex_strength", 0.6))
                 alb = np.clip(alb * (1.0 - tstr + tstr * tmod), 0.0, 1.0)
+                # bump mapping: the quilted texture's luminance gradient tilts the surface normal
+                bump_k = float(m.get("bump", 1.0)) * 8.0
+                if bump_k > 0.0:
+                    tl = tlin.mean(axis=-1)
+                    gy_t, gx_t = np.gradient(tl)
+                    Nx = Nx + gx_t * bump_k
+                    Ny = Ny + gy_t * bump_k
+                    Nn2 = np.sqrt(Nx * Nx + Ny * Ny + 1.0)
+                    Nx = Nx / Nn2
+                    Ny = Ny / Nn2
+                    Nzz = 1.0 / Nn2
             except Exception:
                 pass
         rough = float(m["roughness"]); metal = float(m["metallic"]); spec_k = float(m["specular"])
@@ -625,6 +640,14 @@ def render_field(scene: dict[str, Any], *, quality: str | None = None, width: in
                 Ldx, Ldy, Ldz = lx / dist, ly / dist, lz / dist
                 ndl = np.clip(Nx * Ldx + Ny * Ldy + Nzz * Ldz, 0.0, 1.0)
                 atten = 1.0 / (1.0 + (dist / max(float(L.get("radius", 0.15)), 1e-3)) ** 2 * 3.0)
+            sss_k = float(m.get("sss", 0.0))
+            sss_extra = None
+            if sss_k > 0.0:
+                nd_raw = Nx * Ldx + Ny * Ldy + Nzz * Ldz
+                wrap = np.clip((nd_raw + sss_k) / (1.0 + sss_k), 0.0, 1.0)
+                ndl = np.maximum(ndl, wrap * sss_k * 0.9)
+                # warm red-shifted light bleeding through the terminator (skin / wax / marble)
+                sss_extra = (wrap * sss_k * 0.45)[..., None] * np.array([1.0, 0.42, 0.28], np.float32)[None, None, :]
             hx, hy, hz = Ldx, Ldy, Ldz + 1.0
             hn = np.sqrt(hx * hx + hy * hy + hz * hz) + 1e-9
             ndh = np.clip(Nx * (hx / hn) + Ny * (hy / hn) + Nzz * (hz / hn), 0.0, 1.0)
@@ -634,10 +657,13 @@ def render_field(scene: dict[str, Any], *, quality: str | None = None, width: in
             spec = np.clip(spec, 0.0, 8.0)
             f0 = 0.04 * (1.0 - metal) + metal * alb
             diff = alb * (1.0 - metal) * (1.0 - 0.04)
+            term = diff * ndl[..., None] + f0 * spec[..., None]
+            if sss_extra is not None:
+                term = term + alb * sss_extra
             if isinstance(atten, float):
-                out += (diff * ndl[..., None] + f0 * spec[..., None]) * lc[None, None, :]
+                out += term * lc[None, None, :]
             else:
-                out += (diff * ndl[..., None] + f0 * spec[..., None]) * (lc[None, None, :] * atten[..., None])
+                out += term * (lc[None, None, :] * atten[..., None])
         refl_strength = metal * (1.0 - rough * 0.6) + (1.0 - rough) ** 4 * 0.25
         if float(refl_strength) > 0.01:
             t_env = np.clip(0.5 - Ny * 0.5, 0.0, 1.0)[..., None]
@@ -666,6 +692,8 @@ def render_field(scene: dict[str, Any], *, quality: str | None = None, width: in
         if float(m["depth"]) != 0.0 or typ != "plane":
             db = depth_buf[win]
             depth_buf[win] = np.where(a_final > 0.5, float(m["depth"]) + 0.5, db)
+        zm = zmap[win]
+        zm[:] = np.where(a_final > 0.5, float(s["z"]), zm)
 
     # ---------------------------------------------------------------- noise shapes (scene-wide passes)
     for s in sc["shapes"]:
@@ -779,7 +807,14 @@ def render_field(scene: dict[str, Any], *, quality: str | None = None, width: in
     cam_on = bool(p.get("camera", False))
     if cam_on:
         from zero_image.visual.photo import apply_camera_pass
-        img = apply_camera_pass(img, cfg=p.get("camera_cfg") or {}, seed=1234 + int(seed))
+        # normalised scene depth (0 = nearest shape, 1 = farthest) for the DOF pass
+        zvalid = zmap > -1e8
+        zdepth = None
+        if bool(zvalid.any()):
+            zmin = float(zmap[zvalid].min())
+            zmax = float(zmap[zvalid].max())
+            zdepth = np.where(zvalid, (zmap - zmin) / max(1e-6, zmax - zmin), 0.5).astype(np.float32)
+        img = apply_camera_pass(img, cfg=p.get("camera_cfg") or {}, seed=1234 + int(seed), depth=zdepth)
     else:
         img = _tonemap(img)
         # to sRGB

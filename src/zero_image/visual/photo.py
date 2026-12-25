@@ -38,8 +38,10 @@ def _blur1d(img: np.ndarray, r: int) -> np.ndarray:
     return out.astype(np.float32)
 
 
-def apply_camera_pass(img_lin: np.ndarray, cfg: dict | None = None, seed: int = 0) -> np.ndarray:
+def apply_camera_pass(img_lin: np.ndarray, cfg: dict | None = None, seed: int = 0,
+                      depth: np.ndarray | None = None) -> np.ndarray:
     """img_lin: HxWx3 linear [0..~4] array (renderer output before display encode).
+    depth: optional HxW normalised scene depth (0 near .. 1 far) for depth-of-field.
 
     Returns the final sRGB-encoded array ready for uint8 conversion.
     """
@@ -47,6 +49,24 @@ def apply_camera_pass(img_lin: np.ndarray, cfg: dict | None = None, seed: int = 
     img = np.clip(img_lin, 0.0, 8.0).astype(np.float32)
     rng = np.random.default_rng(seed)
     H, W = img.shape[:2]
+
+    # ---- 0. depth of field from the scene z-buffer (variable CoC, single blur level)
+    dof_k = float(cfg.get("dof", 0.0))
+    if dof_k > 0 and depth is not None and depth.shape[:2] == (H, W):
+        focus = float(cfg.get("focus", 0.5))
+        coc = np.clip(np.abs(depth - focus) * dof_k, 0.0, 1.0).astype(np.float32)
+        r_dof = max(2, min(H, W) // 30)
+        blurred = _blur1d(img, r_dof)
+        img = img * (1.0 - coc[..., None]) + blurred * coc[..., None]
+
+    # ---- 0b. light bleed (cheap GI): blurred colour added back into shadowed areas
+    bleed = float(cfg.get("bleed", 0.12))
+    if bleed > 0:
+        r_b = max(6, min(H, W) // 12)
+        low = _blur1d(img, r_b)
+        lum0 = img.mean(2, keepdims=True)
+        wsh = np.clip(1.0 - lum0 * 2.0, 0.0, 1.0)
+        img = img + bleed * low * wsh
 
     # ---- 1. filmic tonemap (ACES) instead of linear soft shoulder
     img = aces_filmic(img)

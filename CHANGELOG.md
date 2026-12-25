@@ -17,6 +17,21 @@
   selected with `renderer="sdf"`, not the default).
 - **Added** 6 MCP tools (42 total): `get_visual_program_guide`, `generate_image`, `refine_image`,
   `get_generation`, `list_generations`, `export_generation`.
+## [0.6.2] — physics-leaning realism layers (bump, subsurface wrap, DOF from z-buffer, light bleed)
+
+- **Added** `bump` material key (0..6): the quilted texture's luminance gradient tilts the surface normal
+  before lighting (measured mean gradient ×1.59 on a wood panel).
+- **Added** `sss` material key (0..1): subsurface wrap lighting with a warm red-shifted terminator
+  (skin / wax / marble); measured mean +4.3 %, p95 +7.4 % on a skin probe.
+- **Added** scene z-buffer in the field renderer; `camera.dof` + `camera.focus` now blur by normalised
+  scene depth (background gradient ×0.71), and `camera.bleed` re-injects blurred scene colour into
+  shadowed pixels as a cheap fake GI (+42 % mean in a dark lamp probe).
+- Research note extended with consulted sources (Chaos photorealism intro, CG World guide, Deep Image
+  Prior) and the honest conclusion: without a trained model or reference photos, physics + LLM-authored
+  detail is the only viable path.
+- `get_visual_program_guide` documents `bump`, `sss`, `camera.dof/focus/bleed`.
+- Tests: `test_bump_sss_dof_bleed` — `tests/unit/test_generation_field.py` 11 passed.
+
 ## [0.6.1] — photographic camera pass + anisotropic fiber (fur/hair/grass) layer
 
 - **Added** `scripts/ab_camera_pass.py` + `docs/benchmarks/ab_camera_pass_v061.md`: A/B of the camera

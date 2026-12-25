@@ -75,7 +75,9 @@ def field_reference() -> dict[str, Any]:
                                       "bark | sand | cloud | leaf | water (Efros-Freeman quilting of a "
                                       "procedural tile, training-free)",
                                "tex_scale": "0.2..40 tiles across the frame", "tex_strength": "0..1.5",
-                               "tex_seed": "int"}},
+                               "tex_seed": "int",
+                               "bump": "0..6 bump-mapping strength from the tex luminance gradient (real relief)",
+                               "sss": "0..1 subsurface wrap lighting (skin, wax, marble) with warm terminator"}},
         "shapes": {"common": {"type": "ellipse|box|capsule|polygon|plane|noise", "material": "name", "z": "order",
                               "opacity": "0..1", "soft": "0..0.5 blur radius (normalised)", "angle": "deg"},
                    "ellipse": {"cx": "0..1", "cy": "0..1", "rx": "width fraction", "ry": "height fraction"},
@@ -92,7 +94,8 @@ def field_reference() -> dict[str, Any]:
         "post": {"exposure": 1.0, "contrast": 1.0, "saturation": 1.05, "temperature": 0.0, "bloom": 0.2,
                  "bloom_threshold": 0.72, "vignette": 0.25, "grain": 0.012, "dof": 0.0, "fog": 0.0,
                  "fog_color": "rgb",
-                 "camera": "false | true | {fill, micro_contrast, chromatic_aberration, flare, vignette, grain} — "
+                 "camera": "false | true | {fill, micro_contrast, chromatic_aberration, flare, vignette, grain, "
+                           "dof, focus, bleed} — "
                            "photographic camera pass: ACES filmic tonemap, shadow fill, local micro-contrast, "
                            "radial chromatic aberration, lens flare, cos^4 optical vignette, sensor grain. "
                            "When camera is on, set post.vignette/grain to 0 (the camera pass does them)."},

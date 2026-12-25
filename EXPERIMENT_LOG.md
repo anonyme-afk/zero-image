@@ -387,3 +387,17 @@ Chronological record of engineering experiments. Numbers are measured on the dev
 - boat builder enriched (6 -> 16 shapes: stripe, portholes, rods, flag, wake). Tests 10 passed.
 
 - Full unit validation after all v0.6.1 changes: test_generation_field + test_visual_engine + test_paint = 55 passed (74 s); e2e MCP 1 passed.
+
+
+## 2026-12 — v0.6.2: physics-leaning realism layers
+
+- Web research (Chaos photorealism intro; CG World guide; Deep Image Prior CVPR 2018) -> honest conclusion:
+  no training-free method produces arbitrary photographs at diffusion-model level; the viable path is
+  physics-leaning shading + LLM-authored detail. Note updated in docs/research/photorealism_path.md.
+- Implemented bump mapping from quilted textures (normal tilt by luminance gradient): gradient 0.0256 ->
+  0.0406 on a wood probe.
+- Implemented subsurface wrap (`sss`): warm terminator scatter; mean 0.367 -> 0.383, p95 0.597 -> 0.642.
+- Implemented scene z-buffer + camera DOF (`camera.dof`, `camera.focus`) and light bleed (`camera.bleed`):
+  background gradient 0.040 -> 0.0285 with DOF; dark-room mean 0.0103 -> 0.0146 with bleed.
+- Bug fixed during work: sss_extra broadcasting (3,) * (H,W) -> (H,W,3).
+- Tests: test_bump_sss_dof_bleed; test_generation_field.py 11 passed.

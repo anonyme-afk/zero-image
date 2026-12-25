@@ -31,3 +31,32 @@ Intégration : `post.camera: true` dans la scène → appliqué en fin de pipeli
 - [x] Fibres anisotropes (`fiber*` matériaux, `fiber_layer` vectorisé) — fourrure du chat via MCP
 - [ ] Quilting de textures procédurales (Efros-Freeman) comme générateur de tuiles
 - [ ] Benchmark honnête des 10 prompts d'acceptation
+
+
+## Recherche complémentaire (v0.6.2)
+
+Sources consultées :
+- Chaos — *Introduction to photo realistic rendering* : la lumière est atténuée ET diffusée dans les milieux
+  (peau, cire, marbre) → **subsurface scattering** [cite:709fc984-1][cite:709fc984-3].
+- *The CG World — A Guide to Photorealism* : les premiers shaders imitaient la lumière par des compromis
+  grossiers ; le photoréalisme vient de la marche vers la physique (transfert radiatif, path tracing)
+  [cite:709fc984-2].
+- Ulyanov et al., *Deep Image Prior* (CVPR 2018) : un réseau **non entraîné** capture déjà des statistiques
+  d'image bas niveau — mais il faut une image cible à inverser ; ce n'est pas un générateur texte→image
+  [cite:006d75b0-1][cite:006d75b0-2].
+
+Conclusion honnête : sans modèle entraîné ni photo de référence, il n'existe pas de méthode connue qui
+produise des photographies arbitraires au niveau d'un modèle de diffusion. Le seul chemin praticable est
+**physique + détail authored par le LLM** : rapprocher le shading de la physique (SSS, bump réel, DOF,
+transport de lumière) et donner au LLM des briques pour décrire des scènes riches.
+
+## Couches ajoutées en v0.6.2
+
+- **Bump mapping** depuis les textures quiltées : le gradient de luminance de la texture incline la normale
+  avant l'éclairage → relief réel (gradient moyen ×1.6 sur panneau bois : 0.0256 → 0.0406).
+- **Subsurface wrap** (`sss` 0..1) : terme diffus enveloppant + diffusion rougeâtre au terminateur
+  (peau/cire/marbre) — luminance moyenne 0.367 → 0.383, p95 0.597 → 0.642 sur la sonde.
+- **DOF depuis le z-buffer de scène** (`camera.dof`, `camera.focus`) : flou variable selon la profondeur
+  normalisée des formes — gradient du fond ×0.71 (0.040 → 0.0285).
+- **Light bleed** (`camera.bleed`) : version bon marché du transport indirect — la couleur floue de la
+  scène est réinjectée dans les zones sombres (moyenne 0.0103 → 0.0146 sur sonde nuit).
