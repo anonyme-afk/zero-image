@@ -747,15 +747,19 @@ def render_field(scene: dict[str, Any], *, quality: str | None = None, width: in
                 nn = np.sqrt(fdx * fdx + fdy * fdy) + 1e-5
                 flow = np.stack([fdx / nn, fdy / nn], axis=-1).astype(np.float32)
             base_lum = img[fy0:fy1, fx0:fx1].mean(axis=-1)
-            rgb_f, a_f = fiber_layer(wh, ww, flow, cov_, rng_f,
-                                     density=float(m_.get("fiber", 1.0)),
-                                     length=int(m_.get("fiber_length", 14)),
-                                     width=float(m_.get("fiber_width", 1.0)),
-                                     tint=tuple(m_.get("fiber_tint", [1.0, 1.0, 1.0])),
-                                     sheen=float(m_.get("fiber_sheen", 0.5)),
-                                     base_lum=base_lum, light_dir=(ldx, ldy))
-            sub_img = img[fy0:fy1, fx0:fx1]
-            img[fy0:fy1, fx0:fx1] = sub_img * (1.0 - a_f[..., None]) + rgb_f * a_f[..., None]
+            fd = float(m_.get("fiber", 1.0))
+            fl_len = int(m_.get("fiber_length", 14))
+            fw = float(m_.get("fiber_width", 1.0))
+            ftint = tuple(m_.get("fiber_tint", [1.0, 1.0, 1.0]))
+            fsheen = float(m_.get("fiber_sheen", 0.5))
+            # multi-scale: long undercoat strands first, then shorter, denser guard hairs on top
+            for pass_len, pass_dens, pass_w in ((fl_len, fd * 0.55, fw),
+                                                (max(2, int(fl_len * 0.45)), fd * 1.1, max(0.5, fw * 0.8))):
+                rgb_f, a_f = fiber_layer(wh, ww, flow, cov_, rng_f, density=pass_dens, length=pass_len,
+                                         width=pass_w, tint=ftint, sheen=fsheen, base_lum=base_lum,
+                                         light_dir=(ldx, ldy))
+                sub_img = img[fy0:fy1, fx0:fx1]
+                img[fy0:fy1, fx0:fx1] = sub_img * (1.0 - a_f[..., None]) + rgb_f * a_f[..., None]
 
     # ---------------------------------------------------------------- fog
     if sc["post"]["fog"] > 0:

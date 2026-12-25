@@ -44,6 +44,7 @@
     cos^4 optical vignette, luminance+chroma sensor grain (stronger in shadows);
   - `fiber_layer()`: vectorised anisotropic strands (Kajiya-Kay-like sheen along the key light)
     composited inside a shape's coverage only.
+- **Added** multi-scale fibers: two passes per shape (long sparse undercoat + short dense guard hairs).
 - **Added** material keys `fiber` (density 0..6), `fiber_length`, `fiber_width`,
   `fiber_flow` (radial | down | up | angle:<deg>), `fiber_origin`, `fiber_tint`, `fiber_sheen`:
   fur / hair / grass / wool strands are generated per shape in the renderer, inheriting the

@@ -355,3 +355,5 @@ Chronological record of engineering experiments. Numbers are measured on the dev
   underwater 38 / 8.0 s (draft 384x384). Edge density 0.085-0.221 vs heuristic floor 0.029-0.035.
 - Honest: structurally identifiable, still shaded 2D relief with photographic finish, not photographs.
 - Tests: test_field_library_sandbox_fl; test_generation_field.py 10 passed.
+
+- Multi-scale fur: two fiber passes per shape (undercoat: full fiber_length, density*0.55; guard hairs: 0.45*length, density*1.1, thinner) — tests 10 passed.
