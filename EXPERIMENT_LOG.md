@@ -383,3 +383,5 @@ Chronological record of engineering experiments. Numbers are measured on the dev
 - anime_bust 18 -> 35 shapes (eyebrows, blush, 5 fringe strands, 6 side locks, hair highlight, neck shadow).
 - dog_bust 17 -> 31 shapes (6 whiskers, brows, cheek fur strokes, tongue, collar, tag).
 - Tests test_generation_field.py 10 passed.
+
+- boat builder enriched (6 -> 16 shapes: stripe, portholes, rods, flag, wake). Tests 10 passed.

@@ -21,6 +21,7 @@
 
 - **Added** `scripts/ab_camera_pass.py` + `docs/benchmarks/ab_camera_pass_v061.md`: A/B of the camera
   pass (shadow floor p05 +61 % on the castle scene, highlights slightly extended, global edge density down).
+- **Enriched** `boat` builder (hull stripe, 3 portholes, 2 fishing rods, flag, wake ellipses; 16 shapes).
 - **Enriched** `anime_bust` (18 -> 35 shapes: eyebrows, blush, fringe strands, long side locks, hair highlight,
   neck shadow) and `dog_bust` (whiskers, brows, cheek fur strokes, tongue, collar, tag).
 - **Tuned** portrait post (camera pass on, exposure 1.22), interior lighting/exposure in the benchmark,
