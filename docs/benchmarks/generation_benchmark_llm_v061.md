@@ -13,16 +13,19 @@ procedural anatomy system (`portrait=`). `quality_path` is `llm-program` (9) and
 
 | # | prompt | path | shapes | s | mean lum | edge density |
 |---|---|---|---|---|---|---|
-| 01 | portrait of a woman | llm-portrait | 187 | 5.0 | 0.190 | 0.172 |
-| 02 | dog in a green forest | llm-program | 89 | 17.6 | 0.575 | 0.222 |
-| 03 | fishing boat, rough ocean, sunset | llm-program | 23 | 14.3 | 0.437 | 0.085 |
-| 04 | futuristic city at night | llm-program | 119 | 7.1 | 0.172 | 0.169 |
-| 05 | red sports car at sunset | llm-program | 23 | 7.1 | 0.338 | 0.130 |
-| 06 | grand library interior | llm-program | 76 | 5.8 | 0.230 | 0.160 |
-| 07 | fantasy castle, stormy sky | llm-program | 19 | 14.7 | 0.225 | 0.225 |
-| 08 | anime character portrait | llm-program | 18 | 6.6 | 0.528 | 0.140 |
-| 09 | sci-fi spaceship near a planet | llm-program | 32 | 5.4 | 0.162 | 0.162 |
-| 10 | tropical underwater reef | llm-program | 38 | 12.4 | 0.418 | 0.109 |
+| 01 | portrait of a woman | llm-portrait | 187 | 2.4 | 0.190 | 0.172 |
+| 02 | dog in a green forest | llm-program | 104 | 7.5 | 0.576 | 0.221 |
+| 03 | fishing boat, rough ocean, sunset | llm-program | 23 | 6.7 | 0.437 | 0.085 |
+| 04 | futuristic city at night | llm-program | 119 | 3.6 | 0.172 | 0.169 |
+| 05 | red sports car at sunset | llm-program | 23 | 4.3 | 0.338 | 0.130 |
+| 06 | grand library interior | llm-program | 76 | 4.4 | 0.230 | 0.160 |
+| 07 | fantasy castle, stormy sky | llm-program | 19 | 8.0 | 0.225 | 0.225 |
+| 08 | anime character portrait | llm-program | 35 | 2.7 | 0.538 | 0.134 |
+| 09 | sci-fi spaceship near a planet | llm-program | 32 | 2.5 | 0.162 | 0.162 |
+| 10 | tropical underwater reef | llm-program | 38 | 7.6 | 0.418 | 0.109 |
+
+(Third pass: dog_bust enriched to 31 shapes -> dog scene 89 -> 104 shapes; anime_bust 18 -> 35 shapes.
+Render times now 2.4-8.0 s because the quilted textures are cached across the run.)
 
 (Second pass after tuning: portrait camera pass enabled, interior exposure 1.45 + brighter lamps,
 sports car +12 aero/wheel/spoke/shadow shapes, spaceship +25 cockpit/panelling/stars/terminator shapes.)
