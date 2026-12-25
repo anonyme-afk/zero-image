@@ -15,7 +15,7 @@ procedural anatomy system (`portrait=`). `quality_path` is `llm-program` (9) and
 |---|---|---|---|---|---|---|
 | 01 | portrait of a woman | llm-portrait | 187 | 2.4 | 0.190 | 0.172 |
 | 02 | dog in a green forest | llm-program | 104 | 7.5 | 0.576 | 0.221 |
-| 03 | fishing boat, rough ocean, sunset | llm-program | 23 | 6.7 | 0.437 | 0.085 |
+| 03 | fishing boat, rough ocean, sunset | llm-program | 33 | 13.9 | 0.440 | 0.086 |
 | 04 | futuristic city at night | llm-program | 119 | 3.6 | 0.172 | 0.169 |
 | 05 | red sports car at sunset | llm-program | 23 | 4.3 | 0.338 | 0.130 |
 | 06 | grand library interior | llm-program | 76 | 4.4 | 0.230 | 0.160 |
