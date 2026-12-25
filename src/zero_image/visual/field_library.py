@@ -169,6 +169,26 @@ def boat(cx: float = 0.5, cy: float = 0.66, scale: float = 1.0) -> dict:
         {"type": "capsule", "points": [[cx + 0.04 * s, cy - 0.15 * s], [cx + 0.11 * s, cy - 0.06 * s]],
          "width": 0.005 * s, "material": "mast", "z": 3},
     ]
+    # portholes, hull stripe, fishing rods, net floats, flag, wake
+    mats["stripe"] = {"albedo": [0.86, 0.84, 0.78], "roughness": 0.5, "height": 0.03, "bevel": 0.7}
+    mats["flag"] = {"albedo": [0.90, 0.24, 0.18], "roughness": 0.7, "height": 0.02, "bevel": 0.6}
+    mats["wake"] = {"albedo": [0.92, 0.90, 0.88], "roughness": 0.3, "height": 0.01, "bevel": 0.4, "opacity": 0.45,
+                    "soft": 0.006}
+    mats["rod"] = {"albedo": [0.28, 0.22, 0.16], "roughness": 0.5, "height": 0.02, "bevel": 0.8}
+    shapes.append({"type": "capsule", "points": [[cx - 0.135 * s, cy + 0.018 * s], [cx + 0.13 * s, cy + 0.016 * s]],
+                   "width": 0.010 * s, "material": "stripe", "z": 1.5})
+    for k in range(3):
+        shapes.append({"type": "ellipse", "cx": cx + (-0.07 + 0.05 * k) * s, "cy": cy - 0.035 * s, "rx": 0.011 * s,
+                       "ry": 0.011 * s, "material": "glass", "z": 3.5})
+    for k in range(2):
+        shapes.append({"type": "capsule", "points": [[cx - (0.02 + 0.05 * k) * s, cy - 0.02 * s],
+                                                     [cx - (0.12 + 0.04 * k) * s, cy - (0.13 + 0.03 * k) * s]],
+                       "width": 0.004 * s, "material": "rod", "z": 3.4})
+    shapes.append({"type": "polygon", "points": [[cx + 0.04 * s, cy - 0.155 * s], [cx + 0.085 * s, cy - 0.145 * s],
+                                                 [cx + 0.04 * s, cy - 0.132 * s]], "material": "flag", "z": 3.3})
+    for k in range(3):
+        shapes.append({"type": "ellipse", "cx": cx + (0.09 + 0.05 * k) * s, "cy": cy + 0.045 + 0.012 * k,
+                       "rx": (0.07 - 0.015 * k) * s, "ry": 0.010 * s, "material": "wake", "z": 1.4})
     return {"materials": mats, "shapes": shapes, "z": 2.0}
 
 
