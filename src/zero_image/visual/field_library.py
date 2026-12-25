@@ -290,6 +290,21 @@ def sports_car(cx: float = 0.5, cy: float = 0.66, scale: float = 1.0, color: lis
                    "material": "lamp", "z": 5})
     shapes.append({"type": "ellipse", "cx": cx - 0.275 * s, "cy": cy - 0.025 * s, "rx": 0.02 * s, "ry": 0.012 * s,
                    "material": "lamp", "opacity": 0.6, "z": 5})
+    # aero details: rear spoiler, side skirt, roof highlight, wheel spokes, contact shadow
+    shapes.append({"type": "box", "cx": cx - 0.265 * s, "cy": cy - 0.070 * s, "w": 0.09 * s, "h": 0.012 * s,
+                   "round": 0.4, "material": "paint", "z": 5.2})
+    shapes.append({"type": "box", "cx": cx, "cy": cy + 0.038, "w": 0.52 * s, "h": 0.012 * s, "round": 0.5,
+                   "material": "glass", "opacity": 0.55, "z": 1.5})
+    shapes.append({"type": "capsule", "points": [[cx - 0.06 * s, cy - 0.100 * s], [cx + 0.12 * s, cy - 0.096 * s]],
+                   "width": 0.008 * s, "material": "lamp", "opacity": 0.45, "z": 3.4})
+    for wx in (cx - 0.18 * s, cx + 0.18 * s):
+        for k in range(4):
+            a = k * 0.7854
+            shapes.append({"type": "capsule", "points": [[wx - 0.026 * s * math.cos(a), cy + 0.022 - 0.030 * s * math.sin(a)],
+                                                         [wx + 0.026 * s * math.cos(a), cy + 0.022 + 0.030 * s * math.sin(a)]],
+                           "width": 0.007 * s, "material": "rim", "z": 5.5})
+    shapes.append({"type": "ellipse", "cx": cx, "cy": cy + 0.072, "rx": 0.32 * s, "ry": 0.028 * s,
+                   "material": "tyre", "opacity": 0.45, "soft": 0.012, "z": 1.2})
     return {"materials": mats, "shapes": shapes, "z": 6.0}
 
 
@@ -302,7 +317,9 @@ def spaceship(cx: float = 0.5, cy: float = 0.5, scale: float = 1.0) -> dict:
             "engine": {"albedo": [1.0, 0.6, 0.25], "roughness": 0.2, "height": 0.02, "bevel": 0.6,
                        "emission": [1.0, 0.55, 0.2], "emission_strength": 7.0},
             "planet": {"albedo": [0.35, 0.45, 0.68], "roughness": 0.9, "height": 0.04, "bevel": 0.95,
-                       "noise": 0.35, "noise_scale": 6.0, "noise_color": [0.7, 0.72, 0.8]}}
+                       "noise": 0.35, "noise_scale": 6.0, "noise_color": [0.7, 0.72, 0.8]},
+            "catch": {"albedo": [1, 1, 1], "roughness": 0.1, "height": 0.0, "bevel": 0.5,
+                      "emission": [1, 1, 1], "emission_strength": 8.0}}
     shapes = [{"type": "ellipse", "cx": 0.80, "cy": 0.80, "rx": 0.34 * s, "ry": 0.34 * s, "material": "planet", "z": 0},
               {"type": "ellipse", "cx": cx, "cy": cy, "rx": 0.20 * s, "ry": 0.05 * s, "angle": -18.0,
                "material": "hull", "z": 2},
@@ -316,6 +333,21 @@ def spaceship(cx: float = 0.5, cy: float = 0.5, scale: float = 1.0) -> dict:
                "angle": -18.0, "material": "glow", "z": 4},
               {"type": "ellipse", "cx": cx + 0.20 * s, "cy": cy + 0.055 * s, "rx": 0.03 * s, "ry": 0.018 * s,
                "material": "engine", "z": 4}]
+    # cockpit lights, hull panelling, wing struts, planet terminator shadow, distant stars
+    for k in range(5):
+        shapes.append({"type": "ellipse", "cx": cx + (0.02 + 0.022 * k) * s, "cy": cy - (0.045 + 0.006 * k) * s,
+                       "rx": 0.006 * s, "ry": 0.004 * s, "material": "glow", "z": 4.2})
+    for k in range(4):
+        shapes.append({"type": "capsule", "points": [[cx - (0.10 - 0.02 * k) * s, cy + (0.012 + 0.012 * k) * s],
+                                                     [cx + (0.10 - 0.02 * k) * s, cy + (0.004 + 0.012 * k) * s]],
+                       "width": 0.004 * s, "material": "hull_dark", "z": 3.2})
+    shapes.append({"type": "capsule", "points": [[cx - 0.20 * s, cy - 0.02 * s], [cx - 0.13 * s, cy + 0.03 * s]],
+                   "width": 0.012 * s, "material": "hull", "z": 3.1})
+    shapes.append({"type": "ellipse", "cx": 0.86, "cy": 0.86, "rx": 0.30 * s, "ry": 0.30 * s, "material": "hull_dark",
+                   "opacity": 0.55, "soft": 0.05, "z": 0.5})
+    for k in range(14):
+        shapes.append({"type": "ellipse", "cx": 0.06 + 0.065 * ((k * 37) % 15), "cy": 0.05 + 0.055 * ((k * 53) % 11),
+                       "rx": 0.0035, "ry": 0.0035, "material": "catch", "z": 0.8})
     return {"materials": mats, "shapes": shapes, "z": 7.0}
 
 

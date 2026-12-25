@@ -53,10 +53,10 @@ scene = fl.compose("red sports car", W, H, bg=fl.sky_sunset(),
 scene = fl.compose("grand library", W, H, bg={"type": "solid", "color": [0.10, 0.08, 0.07]},
     parts=[fl.library_interior()],
     lights=[{"type": "ambient", "color": [0.75, 0.62, 0.48], "intensity": 0.75},
-            {"type": "point", "position": [0.5, 0.34], "height": 0.25, "radius": 0.45,
-             "color": [1.0, 0.82, 0.55], "intensity": 1.6},
-            {"type": "directional", "direction": [-0.4, -0.5, -0.75], "color": [1.0, 0.85, 0.65], "intensity": 1.2}],
-    post=fl.camera_post())
+            {"type": "point", "position": [0.5, 0.34], "height": 0.25, "radius": 0.55,
+             "color": [1.0, 0.82, 0.55], "intensity": 2.6},
+            {"type": "directional", "direction": [-0.4, -0.5, -0.75], "color": [1.0, 0.85, 0.65], "intensity": 1.6}],
+    post=fl.camera_post(exposure=1.45))
 ''', None),
     ("07_castle", "a fantasy castle on a mountain under a stormy sky", '''
 scene = fl.compose("storm castle", W, H, bg=fl.sky_storm(),

@@ -13,16 +13,19 @@ procedural anatomy system (`portrait=`). `quality_path` is `llm-program` (9) and
 
 | # | prompt | path | shapes | s | mean lum | edge density |
 |---|---|---|---|---|---|---|
-| 01 | portrait of a woman | llm-portrait | 187 | 6.7 | 0.176 | 0.030 |
-| 02 | dog in a green forest | llm-program | 89 | 28.9 | 0.571 | 0.215 |
-| 03 | fishing boat, rough ocean, sunset | llm-program | 23 | 19.8 | 0.437 | 0.085 |
-| 04 | futuristic city at night | llm-program | 119 | 4.4 | 0.172 | 0.169 |
-| 05 | red sports car at sunset | llm-program | 11 | 4.1 | 0.338 | 0.129 |
-| 06 | grand library interior | llm-program | 76 | 3.8 | 0.145 | 0.185 |
-| 07 | fantasy castle, stormy sky | llm-program | 19 | 7.5 | 0.225 | 0.221 |
-| 08 | anime character portrait | llm-program | 18 | 3.3 | 0.525 | 0.137 |
-| 09 | sci-fi spaceship near a planet | llm-program | 7 | 3.8 | 0.189 | 0.154 |
-| 10 | tropical underwater reef | llm-program | 38 | 8.0 | 0.418 | 0.107 |
+| 01 | portrait of a woman | llm-portrait | 187 | 5.0 | 0.190 | 0.172 |
+| 02 | dog in a green forest | llm-program | 89 | 17.6 | 0.575 | 0.222 |
+| 03 | fishing boat, rough ocean, sunset | llm-program | 23 | 14.3 | 0.437 | 0.085 |
+| 04 | futuristic city at night | llm-program | 119 | 7.1 | 0.172 | 0.169 |
+| 05 | red sports car at sunset | llm-program | 23 | 7.1 | 0.338 | 0.130 |
+| 06 | grand library interior | llm-program | 76 | 5.8 | 0.230 | 0.160 |
+| 07 | fantasy castle, stormy sky | llm-program | 19 | 14.7 | 0.225 | 0.225 |
+| 08 | anime character portrait | llm-program | 18 | 6.6 | 0.528 | 0.140 |
+| 09 | sci-fi spaceship near a planet | llm-program | 32 | 5.4 | 0.162 | 0.162 |
+| 10 | tropical underwater reef | llm-program | 38 | 12.4 | 0.418 | 0.109 |
+
+(Second pass after tuning: portrait camera pass enabled, interior exposure 1.45 + brighter lamps,
+sports car +12 aero/wheel/spoke/shadow shapes, spaceship +25 cockpit/panelling/stars/terminator shapes.)
 
 All 10 succeed (3.3–28.9 s, draft 384×384; the slow ones pay for quilted textures — bark, leaf, water —
 generated on first use and cached).
@@ -41,8 +44,8 @@ generated on first use and cached).
   eyes and fur fibers).
 - **Still not photographs**: these are shaded 2D relief illustrations with photographic finishing
   (ACES, grain, CA, flare). No global illumination, no learned prior, no real skin/fur/water physics.
-- Low mean luminance on portrait (0.18) and interior (0.15) = dark scenes; the interior especially needs
-  brighter lamps.
+- Darkest scenes after tuning: spaceship 0.16, city 0.17, portrait 0.19, castle 0.22, interior 0.23
+  (interior was 0.145 before exposure/lamp tuning, portrait 0.176).
 - The heuristic compiler remains a safety net only. The quality of the output equals the quality of the
   scene the LLM writes, plus the engine's camera/fiber/texture layers.
 

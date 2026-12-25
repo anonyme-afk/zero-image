@@ -357,3 +357,13 @@ Chronological record of engineering experiments. Numbers are measured on the dev
 - Tests: test_field_library_sandbox_fl; test_generation_field.py 10 passed.
 
 - Multi-scale fur: two fiber passes per shape (undercoat: full fiber_length, density*0.55; guard hairs: 0.45*length, density*1.1, thinner) — tests 10 passed.
+
+
+## 2026-12 — v0.6.1 (suite 3): tuning pass from the benchmark
+
+- Portrait: `anatomy.py` post now enables the camera pass (exposure 1.22, fill 0.14, optical vignette 0.30,
+  grain 0.016): edge density 0.0295 -> 0.172, mean luminance 0.176 -> 0.190.
+- Interior: exposure 1.45 + point lamp 2.6 / directional 1.6: mean luminance 0.145 -> 0.230.
+- sports_car 11 -> 23 shapes (spoiler, skirt, roof highlight, 8 spokes, contact shadow); spaceship
+  7 -> 32 shapes (5 cockpit lights, 4 panel lines, wing strut, planet terminator, 14 stars).
+- Re-ran the LLM benchmark: 10/10 ok, 5.0-17.6 s draft 384x384; docs/benchmarks updated.

@@ -19,6 +19,8 @@
   `get_generation`, `list_generations`, `export_generation`.
 ## [0.6.1] — photographic camera pass + anisotropic fiber (fur/hair/grass) layer
 
+- **Tuned** portrait post (camera pass on, exposure 1.22), interior lighting/exposure in the benchmark,
+  and richer `sports_car` (+12 shapes) / `spaceship` (+25 shapes) builders.
 - **Added** `zero_image.visual.field_library` (exposed to sandboxed scene programs as `fl`): field-scene
   building blocks — `compose`, `sky_*`, `light_*`, `camera_post`, `mountains`, `sea`, `boat`, `forest`,
   `city_night`, `castle`, `sports_car`, `spaceship`, `library_interior`, `underwater_reef`, `anime_bust`,

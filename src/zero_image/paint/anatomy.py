@@ -418,8 +418,10 @@ def head_scene(*, cx: float = 0.5, cy: float = 0.47, size: float = 0.20, yaw: fl
                   {"type": "directional", "direction": [0.80, 0.10, -0.60], "color": [0.90, 0.93, 1.0], "intensity": 0.9},
                   {"type": "ambient", "color": [0.62, 0.64, 0.74], "intensity": 0.75}]
 
-    post = {"exposure": 1.0, "contrast": 1.06, "saturation": 1.05, "temperature": 0.06, "bloom": 0.16,
-            "bloom_threshold": 0.80, "vignette": 0.34, "grain": 0.010, "dof": 0.12, "fog": 0.0}
+    post = {"exposure": 1.22, "contrast": 1.05, "saturation": 1.05, "temperature": 0.05, "bloom": 0.16,
+            "bloom_threshold": 0.80, "vignette": 0.0, "grain": 0.0, "dof": 0.12, "fog": 0.0,
+            "camera": {"fill": 0.14, "micro_contrast": 0.45, "chromatic_aberration": 0.0012, "flare": 0.08,
+                       "vignette": 0.30, "grain": 0.016}}
     return {"name": f"portrait ({hairstyle}, {lighting})", "width": W, "height": H, "background": bg,
             "materials": mats, "shapes": shapes, "lights": lights, "post": post,
             "render": {"aa": 1, "soft_shadows": True, "shadow_steps": 20}}
