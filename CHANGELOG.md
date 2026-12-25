@@ -17,6 +17,29 @@
   selected with `renderer="sdf"`, not the default).
 - **Added** 6 MCP tools (42 total): `get_visual_program_guide`, `generate_image`, `refine_image`,
   `get_generation`, `list_generations`, `export_generation`.
+## [0.6.1] — photographic camera pass + anisotropic fiber (fur/hair/grass) layer
+
+- **Added** `zero_image.visual.photo`: a photographic post pipeline applied when a field scene sets
+  `post.camera` (true or a config dict):
+  - ACES filmic tonemap (Narkowicz fit) instead of the linear soft shoulder;
+  - photographic shadow fill (fake GI tinted by the scene average);
+  - large-radius local micro-contrast;
+  - radial chromatic aberration (R/B channel shift), lens flare on highlights,
+    cos^4 optical vignette, luminance+chroma sensor grain (stronger in shadows);
+  - `fiber_layer()`: vectorised anisotropic strands (Kajiya-Kay-like sheen along the key light)
+    composited inside a shape's coverage only.
+- **Added** material keys `fiber` (density 0..6), `fiber_length`, `fiber_width`,
+  `fiber_flow` (radial | down | up | angle:<deg>), `fiber_origin`, `fiber_tint`, `fiber_sheen`:
+  fur / hair / grass / wool strands are generated per shape in the renderer, inheriting the
+  shaded base luminance so they follow the lighting.
+- `get_visual_program_guide` documents both; cat portrait scene now uses fiber fur + camera pass
+  (edge density 0.028 -> 0.058 at 640x640).
+- Tests: `test_camera_pass_and_fibers` (ACES monotonicity, camera pass changes pixels and stays in
+  [0,1], fibers masked to coverage, fibers raise local texture) — `tests/unit/test_generation_field.py`
+  8 passed.
+- Honest note: this is a photographic *finish* (tonemap + lens + grain + fur strands) on top of the
+  same shaded-relief geometry. It reads less "CG/SVG", but it is not a diffusion-grade photograph.
+
 - **Added** `zero_image.paint.anatomy.head_scene(...)`: a procedural human-head construction system
   (~180 lit relief shapes: skull, brow ridge, eye sockets, eyeballs with iris/pupil/catchlights, lids,
   lashes, eyebrow strands, nose bridge/tip/alae/nostrils, philtrum, lips, cheekbones, jaw, chin,

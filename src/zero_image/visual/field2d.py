@@ -39,7 +39,9 @@ SHAPE_TYPES = ("ellipse", "capsule", "polygon", "box", "plane", "noise")
 DEFAULT_MAT = {"albedo": [0.7, 0.7, 0.7], "roughness": 0.5, "metallic": 0.0, "height": 0.03, "bevel": 0.6,
                "opacity": 1.0, "emission": [0.0, 0.0, 0.0], "emission_strength": 0.0,
                "noise": 0.0, "noise_scale": 8.0, "noise_color": [1.0, 1.0, 1.0],
-               "specular": 1.0, "sheen": 0.0, "depth": 0.0, "blur": 0.0}
+               "specular": 1.0, "sheen": 0.0, "depth": 0.0, "blur": 0.0,
+               "fiber": 0.0, "fiber_length": 14.0, "fiber_width": 1.0, "fiber_flow": "radial",
+               "fiber_origin": [0.5, 0.5], "fiber_tint": [1.0, 1.0, 1.0], "fiber_sheen": 0.5}
 
 
 class FieldError(ValueError):
@@ -87,6 +89,16 @@ def _material(name: str, m: dict[str, Any] | None) -> dict[str, Any]:
     out["sheen"] = float(np.clip(_num(out["sheen"], f"{name}.sheen"), 0.0, 2.0))
     out["depth"] = _num(out["depth"], f"{name}.depth", -10.0, 10.0)
     out["blur"] = _num(out["blur"], f"{name}.blur", 0.0, 60.0)
+    out["fiber"] = float(np.clip(_num(out["fiber"], f"{name}.fiber"), 0.0, 6.0))
+    out["fiber_length"] = _num(out["fiber_length"], f"{name}.fiber_length", 2.0, 64.0)
+    out["fiber_width"] = float(np.clip(_num(out["fiber_width"], f"{name}.fiber_width"), 0.5, 4.0))
+    out["fiber_flow"] = str(out["fiber_flow"])[:24]
+    org = out["fiber_origin"]
+    if not isinstance(org, (list, tuple)) or len(org) != 2:
+        org = [0.5, 0.5]
+    out["fiber_origin"] = [_num(org[0], f"{name}.fiber_origin"), _num(org[1], f"{name}.fiber_origin")]
+    out["fiber_tint"] = _c3(out["fiber_tint"], f"material {name}.fiber_tint")
+    out["fiber_sheen"] = float(np.clip(_num(out["fiber_sheen"], f"{name}.fiber_sheen"), 0.0, 3.0))
     return out
 
 
@@ -193,7 +205,9 @@ def validate_field_scene(scene: dict[str, Any]) -> dict[str, Any]:
          "grain": float(np.clip(_num(post.get("grain", 0.012), "post.grain", 0.0, 0.2), 0.0, 0.2)),
          "dof": float(np.clip(_num(post.get("dof", 0.0), "post.dof", 0.0, 1.0), 0.0, 1.0)),
          "fog": float(np.clip(_num(post.get("fog", 0.0), "post.fog", 0.0, 1.0), 0.0, 1.0)),
-         "fog_color": _c3(post.get("fog_color", [0.75, 0.80, 0.88]), "post.fog_color")}
+         "fog_color": _c3(post.get("fog_color", [0.75, 0.80, 0.88]), "post.fog_color"),
+         "camera": bool(post.get("camera", False)),
+         "camera_cfg": post.get("camera") if isinstance(post.get("camera"), dict) else {}}
     render = {"aa": int(np.clip(int((scene.get("render") or {}).get("aa", 1)), 1, 3)),
               "soft_shadows": bool((scene.get("render") or {}).get("soft_shadows", True)),
               "shadow_steps": int(np.clip(int((scene.get("render") or {}).get("shadow_steps", 24)), 4, 96))}
@@ -668,6 +682,60 @@ def render_field(scene: dict[str, Any], *, quality: str | None = None, width: in
             shadow = 1.0 - occ
         img = img * (0.35 + 0.65 * shadow)[..., None]
 
+    # ---------------------------------------------------------------- anisotropic fibers (fur / hair / grass)
+    fiber_shapes = [fp for fp in field_parts if float(fp[1].get("fiber", 0.0)) > 0.0]
+    if fiber_shapes:
+        from zero_image.visual.photo import fiber_layer
+        rng_f = np.random.default_rng(4242 + int(seed))
+        ldx, ldy, best_int = -0.5, -0.5, -1.0
+        for L in sc["lights"]:
+            if L["type"] == "directional" and float(L["intensity"]) > best_int:
+                dd = L["direction"]
+                dn = math.sqrt(dd[0] ** 2 + dd[1] ** 2) or 1.0
+                ldx, ldy = -dd[0] / dn, -dd[1] / dn
+                best_int = float(L["intensity"])
+        for s_, m_, (fy0, fy1, fx0, fx1), sd_, cov_ in fiber_shapes:
+            wh, ww = fy1 - fy0, fx1 - fx0
+            if wh < 4 or ww < 4:
+                continue
+            sub_x = xx[fy0:fy1, fx0:fx1]
+            sub_y = yy[fy0:fy1, fx0:fx1]
+            mode = str(m_.get("fiber_flow", "radial")).lower()
+            if mode == "down":
+                flow = np.zeros((wh, ww, 2), np.float32)
+                flow[..., 1] = 1.0
+            elif mode == "up":
+                flow = np.zeros((wh, ww, 2), np.float32)
+                flow[..., 1] = -1.0
+            elif mode.startswith("angle"):
+                try:
+                    a_deg = float(mode.split(":")[1])
+                except Exception:
+                    a_deg = 0.0
+                flow = np.zeros((wh, ww, 2), np.float32)
+                flow[..., 0] = math.cos(math.radians(a_deg))
+                flow[..., 1] = math.sin(math.radians(a_deg))
+            else:  # radial from fiber_origin (normalised) or the shape centre
+                org = m_.get("fiber_origin") or [0.5, 0.5]
+                ox, oy = float(org[0]), float(org[1])
+                if ox == 0.5 and oy == 0.5:
+                    bx0, by0, bx1, by1 = _shape_bbox(s_)
+                    ox, oy = 0.5 * (bx0 + bx1), 0.5 * (by0 + by1)
+                fdx = (sub_x - ox) * (W / H)
+                fdy = (sub_y - oy)
+                nn = np.sqrt(fdx * fdx + fdy * fdy) + 1e-5
+                flow = np.stack([fdx / nn, fdy / nn], axis=-1).astype(np.float32)
+            base_lum = img[fy0:fy1, fx0:fx1].mean(axis=-1)
+            rgb_f, a_f = fiber_layer(wh, ww, flow, cov_, rng_f,
+                                     density=float(m_.get("fiber", 1.0)),
+                                     length=int(m_.get("fiber_length", 14)),
+                                     width=float(m_.get("fiber_width", 1.0)),
+                                     tint=tuple(m_.get("fiber_tint", [1.0, 1.0, 1.0])),
+                                     sheen=float(m_.get("fiber_sheen", 0.5)),
+                                     base_lum=base_lum, light_dir=(ldx, ldy))
+            sub_img = img[fy0:fy1, fx0:fx1]
+            img[fy0:fy1, fx0:fx1] = sub_img * (1.0 - a_f[..., None]) + rgb_f * a_f[..., None]
+
     # ---------------------------------------------------------------- fog
     if sc["post"]["fog"] > 0:
         f = float(sc["post"]["fog"])
@@ -682,10 +750,15 @@ def render_field(scene: dict[str, Any], *, quality: str | None = None, width: in
         lum = img.max(axis=-1, keepdims=True)
         bright = np.clip((lum - float(p["bloom_threshold"])) / max(1e-3, 1.0 - float(p["bloom_threshold"])), 0.0, 1.0) * img
         img = img + (_blur2d(bright, max(1.2, Wc / 220.0)) * 0.6 + _blur2d(bright, max(3.0, Wc / 70.0)) * 0.4) * bl
-    # soft-shoulder tone map (identity in the shadows/mid-tones)
-    img = _tonemap(img)
-    # to sRGB
-    img = np.where(img <= 0.0031308, img * 12.92, 1.055 * np.power(np.maximum(img, 1e-9), 1.0 / 2.4) - 0.055)
+    # tone map: ACES filmic (photo signature) when camera pass is on, soft shoulder otherwise
+    cam_on = bool(p.get("camera", False))
+    if cam_on:
+        from zero_image.visual.photo import apply_camera_pass
+        img = apply_camera_pass(img, cfg=p.get("camera_cfg") or {}, seed=1234 + int(seed))
+    else:
+        img = _tonemap(img)
+        # to sRGB
+        img = np.where(img <= 0.0031308, img * 12.92, 1.055 * np.power(np.maximum(img, 1e-9), 1.0 / 2.4) - 0.055)
     con = float(p["contrast"])
     if con != 1.0:
         img = np.clip((img - 0.5) * con + 0.5, 0.0, 1.0)

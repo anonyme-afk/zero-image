@@ -58,7 +58,13 @@ def field_reference() -> dict[str, Any]:
                                "bevel": "0..1 (rounded profile)", "opacity": "0..1", "emission": "rgb",
                                "emission_strength": "0..50", "noise": "0..1 micro-detail", "noise_scale": "0.1..200",
                                "noise_color": "rgb", "specular": "0..3", "depth": "signed DOF layer",
-                               "blur": "px softness of the layer (fake DOF)"}},
+                               "blur": "px softness of the layer (fake DOF)",
+                               "fiber": "0..6 anisotropic fiber density (fur, hair, grass, wool)",
+                               "fiber_length": "2..64 px strand length", "fiber_width": "0.5..4 px",
+                               "fiber_flow": "radial | down | up | angle:<deg>",
+                               "fiber_origin": "[x,y] normalised, radial flow centre",
+                               "fiber_tint": "rgb strand colour multiplier",
+                               "fiber_sheen": "0..3 Kajiya-Kay-like highlight along the key light"}},
         "shapes": {"common": {"type": "ellipse|box|capsule|polygon|plane|noise", "material": "name", "z": "order",
                               "opacity": "0..1", "soft": "0..0.5 blur radius (normalised)", "angle": "deg"},
                    "ellipse": {"cx": "0..1", "cy": "0..1", "rx": "width fraction", "ry": "height fraction"},
@@ -74,14 +80,21 @@ def field_reference() -> dict[str, Any]:
                    {"type": "ambient", "color": "rgb", "intensity": ".."}],
         "post": {"exposure": 1.0, "contrast": 1.0, "saturation": 1.05, "temperature": 0.0, "bloom": 0.2,
                  "bloom_threshold": 0.72, "vignette": 0.25, "grain": 0.012, "dof": 0.0, "fog": 0.0,
-                 "fog_color": "rgb"},
+                 "fog_color": "rgb",
+                 "camera": "false | true | {fill, micro_contrast, chromatic_aberration, flare, vignette, grain} — "
+                           "photographic camera pass: ACES filmic tonemap, shadow fill, local micro-contrast, "
+                           "radial chromatic aberration, lens flare, cos^4 optical vignette, sensor grain. "
+                           "When camera is on, set post.vignette/grain to 0 (the camera pass does them)."},
         "render": {"aa": "1..3 supersampling", "soft_shadows": True, "shadow_steps": 24},
         "tips": ["A shape is a raised relief: height 0.03-0.08 + bevel 0.8-0.95 reads as a rounded body; "
                  "height 0.005-0.015 reads as cloth/paper.",
                  "Use several overlapping shapes with z order for organic forms; use soft 0.003-0.01 to blur edges.",
                  "Lights: one strong directional (intensity 3-4) + a weak cool ambient (0.3-0.5) gives contrast. "
                  "A point light adds a rim/kicker.",
-                 "Colours: keep albedo in 0.05-0.9 (never pure white/black) — the tone-map does the rest."],
+                 "Colours: keep albedo in 0.05-0.9 (never pure white/black) — the tone-map does the rest.",
+                 "Photorealism: set post.camera=true (ACES + lens + sensor), add fiber to fur/hair/grass/wool "
+                 "materials, give materials noise 0.2-0.4 for micro-detail, and avoid flat backgrounds "
+                 "(use radial/asset_sky gradients)."],
         "example": {
             "width": 512, "height": 384,
             "background": {"type": "asset_sky", "horizon": 0.62, "sun": [0.6, 0.58], "sun_radius": 0.05, "clouds": 0.4},

@@ -133,3 +133,48 @@ def test_portrait_anatomy_and_generation(tmp_path):
     assert r2["revision"] == 1
     with pytest.raises(GenerationError):
         api.generate_image("x", portrait={"nope": 1})
+
+
+def test_camera_pass_and_fibers():
+    from zero_image.visual.photo import apply_camera_pass, fiber_layer, aces_filmic
+    import numpy as np
+    # ACES: monotone, 0->0, high values compress below 1
+    x = np.linspace(0.0, 4.0, 20, dtype=np.float32).reshape(1, 20, 1).repeat(3, axis=2)
+    y = aces_filmic(x)
+    assert y.min() >= 0.0 and y.max() <= 1.0
+    assert np.all(np.diff(y[0, :, 0]) >= 0)
+    # camera pass: chromatic aberration + grain change pixels, output stays in [0,1]
+    rng = np.random.default_rng(0)
+    lin = rng.uniform(0.02, 0.6, (64, 64, 3)).astype(np.float32)
+    out = apply_camera_pass(lin, cfg={"grain": 0.02}, seed=3)
+    assert out.shape == (64, 64, 3) and out.min() >= 0.0 and out.max() <= 1.0
+    assert not np.allclose(out, apply_camera_pass(lin, cfg={"grain": 0.0, "chromatic_aberration": 0.0,
+                                                           "micro_contrast": 0.0, "flare": 0.0,
+                                                           "vignette": 0.0, "fill": 0.0}, seed=3))
+    # fibers: directional strokes inside the mask only, alpha 0 outside
+    h = w = 48
+    flow = np.zeros((h, w, 2), np.float32)
+    flow[..., 1] = 1.0  # all strands flow down
+    mask = np.zeros((h, w), np.float32)
+    mask[8:40, 8:40] = 1.0
+    rgb, alpha = fiber_layer(h, w, flow, mask, np.random.default_rng(5), density=1.5, length=12, sheen=0.5)
+    assert alpha[8:40, 8:40].max() > 0.2
+    assert alpha[:4, :].max() == 0.0 and alpha[:, :4].max() == 0.0
+    assert rgb[8:40, 8:40].max() > 0.0
+    # field scene with fibers + camera renders and gains texture
+    sc = {"name": "fiber test", "width": 96, "height": 96,
+          "background": {"type": "solid", "color": [0.2, 0.2, 0.25]},
+          "materials": {"fur": {"albedo": [0.7, 0.5, 0.3], "height": 0.05, "bevel": 0.9,
+                                "fiber": 1.5, "fiber_length": 12, "fiber_flow": "down"}},
+          "shapes": [{"type": "ellipse", "cx": 0.5, "cy": 0.5, "rx": 0.3, "ry": 0.3, "material": "fur"}],
+          "lights": [{"type": "directional", "direction": [-0.4, -0.5, -0.75], "intensity": 2.5},
+                     {"type": "ambient", "color": [0.6, 0.6, 0.7], "intensity": 0.6}],
+          "post": {"camera": True, "grain": 0.0, "vignette": 0.0},
+          "render": {"aa": 1}}
+    img, diag = render_field(sc, quality="draft")
+    assert img.size == (96, 96) and diag["mean_luminance"] > 0.05
+    sc["materials"]["fur"]["fiber"] = 0.0
+    img2, _ = render_field(sc, quality="draft")
+    import numpy as np
+    a = np.asarray(img, np.float32); b = np.asarray(img2, np.float32)
+    assert np.abs(np.diff(a, axis=0)).mean() > np.abs(np.diff(b, axis=0)).mean()  # fibers add local texture

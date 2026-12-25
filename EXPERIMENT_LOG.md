@@ -302,3 +302,25 @@ Chronological record of engineering experiments. Numbers are measured on the dev
 - Honest limits: the result is a *shaded 2D relief illustration*, not a photograph; anatomy is a
   construction system with ~180 shapes, no skin micro-geometry beyond noise, no true global
   illumination, no learned prior.  Quality depends on the LLM-authored scene/program.
+
+
+## 2026-12 — v0.6.1: photographic camera pass + procedural fur fibers
+
+- User: renders still look like "3D Blender / SVG", not natural photographs; asked for research into how
+  to reach GPT-Image-level photorealism (training-free).
+- Research note `docs/research/photorealism_path.md`: why the renders read CG (linear tonemap, no camera
+  optics, isotropic fbm micro-texture, no indirect light) and the chosen classical techniques:
+  ACES filmic tonemap, sensor pipeline (CA, flare, cos^4 vignette, grain), Kajiya-Kay-style anisotropic
+  strands, shadow fill as cheap GI, fiber quilting as future texture generator.
+- Implemented `zero_image.visual.photo.apply_camera_pass` gated by `post.camera` in the field renderer:
+  ACES tonemap, shadow fill, local micro-contrast, radial chromatic aberration, lens flare, optical
+  vignette, luminance+chroma sensor grain.
+- Implemented `photo.fiber_layer` + material keys `fiber*`: vectorised strands (flow field, per-strand
+  shade, sheen aligned with the key light, inherits shaded base luminance), composited inside each
+  shape's coverage only. Cat portrait: 110 shapes, 640x640 standard 58.7 s via the MCP server,
+  edge density 0.0278 -> 0.0578, mean luminance 0.606.
+- Test: `test_camera_pass_and_fibers` passes; unit suite `test_generation_field.py` 8 passed.
+- Honest limits: the camera pass changes the *finish* (contrast, optics, grain) and the fiber layer adds
+  real strand texture on fur materials, but geometry is still 2D shaded relief: no learned prior, no
+  true GI, no semantic detail beyond what the scene author writes. A/B metrics: cat scene luminance
+  histogram before/after camera pass (std 0.129 -> 0.12 with fill 0.22, retuned to fill 0.10/mc 0.55).
