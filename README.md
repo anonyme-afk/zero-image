@@ -41,6 +41,43 @@ Images: `assets/examples/blob_apple_{target,painting,filmstrip}.png`, `blob_suns
 
 ---
 
+## Text-to-image path (v0.6.x) — continuous-field 2D renderer + camera pass
+
+`generate_image(prompt, width, height, quality, seed, scene=..., program=..., portrait=...)` turns a
+prompt into an **original PNG** with no reference photo, no image search, no trained model, CPU only.
+The connected LLM is the visual brain: it authors a *continuous-field 2D scene* — signed-distance
+shapes raised into reliefs and lit like surfaces — or a sandboxed Python program (with the `fl`
+building-block library) or anatomical portrait parameters.
+
+```
+prompt → LLM authors scene / program / portrait
+       → field2d: SDF shapes → bevel height → normals → lights (Lambert + GGX, rim, cast shadow, AO)
+       → micro-noise, quilted textures (Efros-Freeman), multi-scale fiber strands (fur/hair/grass)
+       → camera pass: ACES filmic tonemap, shadow fill, micro-contrast, chromatic aberration,
+         lens flare, cos⁴ optical vignette, sensor grain
+       → PNG + diagnostics (luminance, edge density, ASCII preview) + generation_id
+refine_image(generation_id, ...) → new revision, history kept
+```
+
+- **Scene DSL** (`get_visual_program_guide`): shapes `ellipse | box | capsule | polygon | plane | noise`;
+  materials with `albedo, roughness, metallic, height, bevel, emission, noise, fiber*, tex*`; lights
+  `directional | point | ambient`; `post.camera`; `render.aa`.
+- **Textures** (`visual/quilting.py`): 10 procedural tiles (wood, marble, fabric, ripple, stone, bark,
+  sand, cloud, leaf, water) quilted with Efros-Freeman min-cut boundaries — training-free.
+- **Fibers** (`visual/photo.py:fiber_layer`): two vectorised passes per shape (long undercoat + short
+  guard hairs), flow field radial/down/up/angle, Kajiya-Kay-like sheen along the key light.
+- **Camera pass** (`visual/photo.py:apply_camera_pass`): A/B measured shadow floor p05 +61 % on a storm
+  castle scene (`docs/benchmarks/ab_camera_pass_v061.md`).
+- **Portrait anatomy** (`paint/anatomy.py:head_scene`): ~180 lit shapes — skull, brow ridge, sockets,
+  eyes with iris/pupil/catchlights, lids, lashes, eyebrow strands, nose, lips, cheekbones, jaw, ears,
+  neck, hair masses + strands, beard, glasses, age lines, 4 lighting moods.
+- **Benchmarks (honest)**: `docs/benchmarks/generation_benchmark_v061.md` (heuristic floor — 6/10 prompts
+  not recognisable) and `docs/benchmarks/generation_benchmark_llm_v061.md` (10/10 rendered from
+  LLM-authored programs: 7–187 shapes, edge density 0.085–0.221, 2.4–8.0 s draft 384×384).
+
+Honest limit: the result is a shaded 2D relief illustration with photographic finishing — not a
+diffusion-grade photograph. Quality equals the scene the LLM writes, plus the engine's finish layers.
+
 ## Retrieval-guided synthesis (v0.5.0) — real references → fusion → blobs
 
 The LLM **searches the web itself** (any model with browsing tools) and passes the reference photos it
