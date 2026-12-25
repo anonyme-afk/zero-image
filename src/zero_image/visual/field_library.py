@@ -466,6 +466,28 @@ def anime_bust(cx: float = 0.5, cy: float = 0.45, size: float = 1.0, hair: list 
                    "width": 0.012 * s, "material": "lip", "z": 5})
     shapes.append({"type": "capsule", "points": [[cx, cy + 0.03 * s], [cx, cy + 0.075 * s]], "width": 0.006 * s,
                    "material": "dark", "opacity": 0.5, "z": 5})
+    # eyebrows, blush, fringe strands, long side locks, hair highlight, neck shadow
+    mats["blush"] = {"albedo": [0.98, 0.62, 0.66], "roughness": 0.6, "height": 0.02, "bevel": 0.9, "opacity": 0.45,
+                     "soft": 0.01}
+    mats["hair_hi"] = {"albedo": [0.75, 0.65, 0.98], "roughness": 0.25, "height": 0.02, "bevel": 0.8, "opacity": 0.55}
+    for sx in (-1, 1):
+        ex = cx + sx * 0.085 * s
+        shapes.append({"type": "capsule", "points": [[ex - 0.05 * s, cy - 0.075 * s], [ex + 0.045 * s, cy - 0.085 * s]],
+                       "width": 0.010 * s, "material": "dark", "z": 7.8})
+        shapes.append({"type": "ellipse", "cx": cx + sx * 0.115 * s, "cy": cy + 0.075 * s, "rx": 0.035 * s,
+                       "ry": 0.022 * s, "material": "blush", "z": 3.8})
+        for k in range(3):
+            shapes.append({"type": "capsule", "points": [[cx + sx * (0.15 + 0.03 * k) * s, cy - 0.02 * s],
+                                                         [cx + sx * (0.19 + 0.025 * k) * s, cy + 0.30 * s]],
+                           "width": 0.030 * s, "material": "hair", "z": 3.6})
+    for k in range(5):
+        fx = cx - 0.14 * s + k * 0.07 * s
+        shapes.append({"type": "capsule", "points": [[fx, cy - 0.14 * s], [fx + 0.02 * s, cy - 0.03 * s - 0.02 * s * (k % 2)]],
+                       "width": 0.032 * s, "material": "hair", "z": 3.8})
+    shapes.append({"type": "capsule", "points": [[cx - 0.13 * s, cy - 0.13 * s], [cx + 0.12 * s, cy - 0.15 * s]],
+                   "width": 0.012 * s, "material": "hair_hi", "z": 3.9})
+    shapes.append({"type": "ellipse", "cx": cx, "cy": cy + 0.19 * s, "rx": 0.06 * s, "ry": 0.03 * s,
+                   "material": "dark", "opacity": 0.25, "soft": 0.02, "z": 1.2})
     return {"materials": mats, "shapes": shapes, "z": 10.0}
 
 
@@ -506,4 +528,26 @@ def dog_bust(cx: float = 0.5, cy: float = 0.52, size: float = 1.0, coat: list | 
         shapes.append({"type": "ellipse", "cx": ex, "cy": ey, "rx": 0.030 * s, "ry": 0.028 * s, "material": "eye", "z": 4})
         shapes.append({"type": "ellipse", "cx": ex - 0.008 * s, "cy": ey - 0.008 * s, "rx": 0.008 * s, "ry": 0.008 * s,
                        "material": "catch", "z": 5})
+        shapes.append({"type": "capsule", "points": [[ex - 0.032 * s, ey - 0.036 * s], [ex + 0.030 * s, ey - 0.040 * s]],
+                       "width": 0.008 * s, "material": "fur", "z": 4.5})
+        # whiskers
+        for k in range(3):
+            shapes.append({"type": "capsule", "points": [[cx + sx * 0.055 * s, cy + 0.075 * s],
+                                                         [cx + sx * (0.20 + 0.02 * k) * s, cy + (0.06 + 0.025 * k) * s]],
+                           "width": 0.003 * s, "material": "fur_light", "z": 5.5})
+        # cheek fur strokes
+        for k in range(2):
+            shapes.append({"type": "capsule", "points": [[cx + sx * 0.15 * s, cy + (0.04 + 0.04 * k) * s],
+                                                         [cx + sx * 0.21 * s, cy + (0.06 + 0.045 * k) * s]],
+                           "width": 0.018 * s, "material": "fur_light", "z": 2.5})
+    # tongue, collar and tag
+    mats["tongue"] = {"albedo": [0.86, 0.42, 0.44], "roughness": 0.4, "height": 0.03, "bevel": 0.9}
+    mats["collar"] = {"albedo": [0.62, 0.10, 0.10], "roughness": 0.6, "height": 0.04, "bevel": 0.8}
+    mats["tag"] = {"albedo": [0.90, 0.76, 0.30], "roughness": 0.25, "metallic": 0.8, "height": 0.02, "bevel": 0.7}
+    shapes.append({"type": "ellipse", "cx": cx, "cy": cy + 0.118 * s, "rx": 0.022 * s, "ry": 0.018 * s,
+                   "material": "tongue", "z": 3.6})
+    shapes.append({"type": "box", "cx": cx, "cy": cy + 0.185 * s, "w": 0.22 * s, "h": 0.030 * s, "round": 0.5,
+                   "material": "collar", "z": 3.2})
+    shapes.append({"type": "ellipse", "cx": cx, "cy": cy + 0.225 * s, "rx": 0.022 * s, "ry": 0.022 * s,
+                   "material": "tag", "z": 3.3})
     return {"materials": mats, "shapes": shapes, "z": 11.0}

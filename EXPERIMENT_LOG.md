@@ -376,3 +376,10 @@ Chronological record of engineering experiments. Numbers are measured on the dev
   0.058 -> 0.043 / 0.108 -> 0.096 (fill + ACES toe smooth large gradients; local grain not captured by
   the coarse metric). Report: docs/benchmarks/ab_camera_pass_v061.md.
 - e2e MCP suite `tests/e2e/test_minimal_jsonrpc_client.py` re-run: 1 passed (41 s) with all v0.6.1 changes.
+
+
+## 2026-12 — v0.6.1 (suite 5): richer anime_bust / dog_bust builders
+
+- anime_bust 18 -> 35 shapes (eyebrows, blush, 5 fringe strands, 6 side locks, hair highlight, neck shadow).
+- dog_bust 17 -> 31 shapes (6 whiskers, brows, cheek fur strokes, tongue, collar, tag).
+- Tests test_generation_field.py 10 passed.
