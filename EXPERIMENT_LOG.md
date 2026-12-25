@@ -385,3 +385,5 @@ Chronological record of engineering experiments. Numbers are measured on the dev
 - Tests test_generation_field.py 10 passed.
 
 - boat builder enriched (6 -> 16 shapes: stripe, portholes, rods, flag, wake). Tests 10 passed.
+
+- Full unit validation after all v0.6.1 changes: test_generation_field + test_visual_engine + test_paint = 55 passed (74 s); e2e MCP 1 passed.
