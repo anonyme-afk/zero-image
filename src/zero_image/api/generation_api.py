@@ -64,7 +64,12 @@ def field_reference() -> dict[str, Any]:
                                "fiber_flow": "radial | down | up | angle:<deg>",
                                "fiber_origin": "[x,y] normalised, radial flow centre",
                                "fiber_tint": "rgb strand colour multiplier",
-                               "fiber_sheen": "0..3 Kajiya-Kay-like highlight along the key light"}},
+                               "fiber_sheen": "0..3 Kajiya-Kay-like highlight along the key light",
+                               "tex": "procedural quilted texture: wood | marble | fabric | ripple | stone | "
+                                      "bark | sand | cloud | leaf | water (Efros-Freeman quilting of a "
+                                      "procedural tile, training-free)",
+                               "tex_scale": "0.2..40 tiles across the frame", "tex_strength": "0..1.5",
+                               "tex_seed": "int"}},
         "shapes": {"common": {"type": "ellipse|box|capsule|polygon|plane|noise", "material": "name", "z": "order",
                               "opacity": "0..1", "soft": "0..0.5 blur radius (normalised)", "angle": "deg"},
                    "ellipse": {"cx": "0..1", "cy": "0..1", "rx": "width fraction", "ry": "height fraction"},
@@ -94,7 +99,9 @@ def field_reference() -> dict[str, Any]:
                  "Colours: keep albedo in 0.05-0.9 (never pure white/black) — the tone-map does the rest.",
                  "Photorealism: set post.camera=true (ACES + lens + sensor), add fiber to fur/hair/grass/wool "
                  "materials, give materials noise 0.2-0.4 for micro-detail, and avoid flat backgrounds "
-                 "(use radial/asset_sky gradients)."],
+                 "(use radial/asset_sky gradients).",
+                 "Textures: material tex='wood'|'marble'|'fabric'|'ripple'|'stone'|'bark'|'sand'|'cloud'|'leaf'|'water' "
+                 "multiplies albedo with a quilted procedural texture (tex_scale, tex_strength)."],
         "example": {
             "width": 512, "height": 384,
             "background": {"type": "asset_sky", "horizon": 0.62, "sun": [0.6, 0.58], "sun_radius": 0.05, "clouds": 0.4},

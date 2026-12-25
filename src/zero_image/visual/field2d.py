@@ -41,7 +41,8 @@ DEFAULT_MAT = {"albedo": [0.7, 0.7, 0.7], "roughness": 0.5, "metallic": 0.0, "he
                "noise": 0.0, "noise_scale": 8.0, "noise_color": [1.0, 1.0, 1.0],
                "specular": 1.0, "sheen": 0.0, "depth": 0.0, "blur": 0.0,
                "fiber": 0.0, "fiber_length": 14.0, "fiber_width": 1.0, "fiber_flow": "radial",
-               "fiber_origin": [0.5, 0.5], "fiber_tint": [1.0, 1.0, 1.0], "fiber_sheen": 0.5}
+               "fiber_origin": [0.5, 0.5], "fiber_tint": [1.0, 1.0, 1.0], "fiber_sheen": 0.5,
+               "tex": "", "tex_scale": 3.0, "tex_strength": 0.6, "tex_seed": 0}
 
 
 class FieldError(ValueError):
@@ -99,6 +100,10 @@ def _material(name: str, m: dict[str, Any] | None) -> dict[str, Any]:
     out["fiber_origin"] = [_num(org[0], f"{name}.fiber_origin"), _num(org[1], f"{name}.fiber_origin")]
     out["fiber_tint"] = _c3(out["fiber_tint"], f"material {name}.fiber_tint")
     out["fiber_sheen"] = float(np.clip(_num(out["fiber_sheen"], f"{name}.fiber_sheen"), 0.0, 3.0))
+    out["tex"] = str(out.get("tex", "") or "").strip().lower()[:16]
+    out["tex_scale"] = _num(out.get("tex_scale", 3.0), f"{name}.tex_scale", 0.2, 40.0)
+    out["tex_strength"] = float(np.clip(_num(out.get("tex_strength", 0.6), f"{name}.tex_strength"), 0.0, 1.5))
+    out["tex_seed"] = int(_num(out.get("tex_seed", 0), f"{name}.tex_seed", 0, 9999))
     return out
 
 
@@ -583,6 +588,22 @@ def render_field(scene: dict[str, Any], *, quality: str | None = None, width: in
             nval = (nval - 0.5) * 2.0 * nz
             ncol = _s2l(m["noise_color"])
             alb = np.clip(alb + nval[..., None] * ncol[None, None, :] * np.maximum(alb, 0.12), 0.0, 1.0)
+        tkind = str(m.get("tex") or "")
+        if tkind:
+            from zero_image.visual.quilting import texture_for
+            try:
+                tsz = 256
+                tex = texture_for(tkind, tsz, int(m.get("tex_seed", 0)))
+                tsc = float(m.get("tex_scale", 3.0))
+                tx = np.abs((sub_xx * tsc * tsz).astype(np.int32)) % tsz
+                ty = np.abs((sub_yy * tsc * (H / W) * tsz).astype(np.int32)) % tsz
+                tlin = _s2l(tex[ty, tx])
+                tmean = tlin.mean(axis=(0, 1), keepdims=True) + 1e-3
+                tmod = tlin / tmean
+                tstr = float(m.get("tex_strength", 0.6))
+                alb = np.clip(alb * (1.0 - tstr + tstr * tmod), 0.0, 1.0)
+            except Exception:
+                pass
         rough = float(m["roughness"]); metal = float(m["metallic"]); spec_k = float(m["specular"])
         out = np.zeros(sd.shape + (3,), np.float32)
         for L in lit_lights:

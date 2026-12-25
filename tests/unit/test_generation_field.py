@@ -178,3 +178,30 @@ def test_camera_pass_and_fibers():
     import numpy as np
     a = np.asarray(img, np.float32); b = np.asarray(img2, np.float32)
     assert np.abs(np.diff(a, axis=0)).mean() > np.abs(np.diff(b, axis=0)).mean()  # fibers add local texture
+
+
+def test_quilting_texture_and_material_tex():
+    from zero_image.visual.quilting import procedural_tile, quilt, texture_for, TEXTURE_KINDS
+    import numpy as np
+    for kind in ("wood", "marble", "fabric", "stone"):
+        t = procedural_tile(kind, 64, 0)
+        assert t.shape == (64, 64, 3) and t.min() >= 0 and t.max() <= 1
+    tile = procedural_tile("wood", 64, 0)
+    q = quilt(tile, 96, 96, patch=24, overlap=8, rng=np.random.default_rng(1))
+    assert q.shape == (96, 96, 3) and q.min() >= 0 and q.max() <= 1
+    # quilting preserves texture energy (no flat seams)
+    assert abs(float(np.abs(np.diff(q, axis=1)).mean()) - float(np.abs(np.diff(tile, axis=1)).mean())) < 0.03
+    tex = texture_for("stone", 128, 0)
+    assert tex.shape == (128, 128, 3)
+    # material tex key modulates albedo inside the shape only
+    base = {"name": "t", "width": 64, "height": 64, "background": {"type": "solid", "color": [0.2, 0.2, 0.22]},
+            "materials": {"m": {"albedo": [0.7, 0.55, 0.4], "height": 0.05, "bevel": 0.9}},
+            "shapes": [{"type": "box", "cx": 0.5, "cy": 0.5, "w": 0.6, "h": 0.8, "round": 0.2, "material": "m"}],
+            "lights": [{"type": "directional", "direction": [-0.4, -0.5, -0.75], "intensity": 2.5},
+                       {"type": "ambient", "color": [0.6, 0.6, 0.7], "intensity": 0.6}],
+            "post": {"grain": 0.0, "vignette": 0.0}, "render": {"aa": 1}}
+    img_a, _ = render_field(base, quality="draft")
+    base["materials"]["m"].update({"tex": "wood", "tex_scale": 1.5, "tex_strength": 1.0})
+    img_b, _ = render_field(base, quality="draft")
+    a = np.asarray(img_a, np.float32); b = np.asarray(img_b, np.float32)
+    assert np.abs(np.diff(b, axis=1)).mean() > np.abs(np.diff(a, axis=1)).mean() * 1.3

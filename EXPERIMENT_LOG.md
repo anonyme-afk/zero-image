@@ -324,3 +324,18 @@ Chronological record of engineering experiments. Numbers are measured on the dev
   real strand texture on fur materials, but geometry is still 2D shaded relief: no learned prior, no
   true GI, no semantic detail beyond what the scene author writes. A/B metrics: cat scene luminance
   histogram before/after camera pass (std 0.129 -> 0.12 with fill 0.22, retuned to fill 0.10/mc 0.55).
+
+
+## 2026-12 — v0.6.1 (suite): Efros-Freeman quilting of procedural tiles + material `tex`
+
+- Implemented `zero_image.visual.quilting`: `procedural_tile(kind, size, seed)` for wood, marble, fabric,
+  ripple, stone, bark, sand, cloud, leaf, water (value-noise fbm, analytic rings/weaves/ripples, Voronoi
+  cells); `quilt(tile, out_h, out_w, patch, overlap)` implements Efros & Freeman 2001 (candidate patches
+  scored by SSD over the overlap, minimum-error boundary via DP, mask paste); `texture_for` lru-caches.
+- Wired into the field renderer: material keys `tex`, `tex_scale`, `tex_strength`, `tex_seed` modulate
+  albedo by the quilted texture normalised by its mean (keeps hue). Test scene: wood side local contrast
+  0.0326 vs plain 0.0062 (5.2x). Quilt seam energy 0.0176 vs tile 0.0179 (no visible seams).
+- Bug fixed: quilt output buffer undersized at the right/bottom edge (n_x*step+patch).
+- Tests: test_quilting_texture_and_material_tex; test_generation_field.py 9 passed.
+- Still missing vs objective: benchmark with LLM-authored scenes for all 10 prompts (only the heuristic
+  floor and the cat/portrait references exist), and global illumination.

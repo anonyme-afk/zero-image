@@ -19,6 +19,13 @@
   `get_generation`, `list_generations`, `export_generation`.
 ## [0.6.1] — photographic camera pass + anisotropic fiber (fur/hair/grass) layer
 
+- **Added** `zero_image.visual.quilting`: training-free texture synthesis — 10 procedural micro-tiles
+  (wood, marble, fabric, ripple, stone, bark, sand, cloud, leaf, water) expanded with Efros-Freeman
+  image quilting (SSD patch selection + dynamic-programming minimum-error boundary cuts, cached).
+  Exposed as material keys `tex`, `tex_scale`, `tex_strength`, `tex_seed`: the quilted texture modulates
+  albedo inside the shape only (measured 5x local contrast on a wood panel vs a plain one).
+- Tests: `test_quilting_texture_and_material_tex` — `tests/unit/test_generation_field.py` 9 passed.
+
 - **Added** `zero_image.visual.photo`: a photographic post pipeline applied when a field scene sets
   `post.camera` (true or a config dict):
   - ACES filmic tonemap (Narkowicz fit) instead of the linear soft shoulder;
